@@ -18,7 +18,7 @@ app.post("/api/login", (req, res) => {
   }
 
   const token = jwt.sign({ email: user.email }, process.env.JWT_SECRET, { expiresIn: "1h" });
-  res.json({ token });
+  res.status(200).json({ token });
 });
 
 app.get("/api/tasks", authenticateToken, (req, res) => {

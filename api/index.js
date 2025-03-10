@@ -9,16 +9,42 @@ app.use(express.json());
 
 const users = [{ email: "test@test.pl", password: bcrypt.hashSync("123456", 10) }];
 
-app.post("/api/login", (req, res) => {
+app.post("/api/login", async (req, res) => {
   const { email, password } = req.body;
-  const user = users.find((u) => u.email === email);
 
-  if (!user || !bcrypt.compareSync(password, user.password)) {
-    return res.status(401).json({ error: "Invalid credentials" });
+  // Sprawdzenie, czy podano email i hasło
+  if (!email || !password) {
+    return res.status(400).json({ error: "Email and password are required" });
   }
 
-  const token = jwt.sign({ email: user.email }, process.env.JWT_SECRET, { expiresIn: "1h" });
-  res.status(200).json({ token });
+  const user = users.find((u) => u.email === email);
+
+  // Sprawdzenie, czy użytkownik istnieje
+  if (!user) {
+    return res.status(401).json({ error: "Invalid email or password" });
+  }
+
+  // Sprawdzenie hasła (używamy async/await)
+  const passwordMatch = await bcrypt.compare(password, user.password);
+  if (!passwordMatch) {
+    return res.status(401).json({ error: "Invalid email or password" });
+  }
+
+  // Generowanie tokena JWT
+  const token = jwt.sign(
+    { email: user.email },
+    process.env.JWT_SECRET,
+    { expiresIn: "1h" }
+  );
+
+  // Można zamiast zwracać token w JSON, wysłać go w ciasteczku HttpOnly
+  res.cookie("token", token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production", // w produkcji tylko HTTPS
+    sameSite: "Strict",
+  });
+
+  res.status(200).json({ message: "Login successful", token });
 });
 
 app.get("/api/tasks", authenticateToken, (req, res) => {

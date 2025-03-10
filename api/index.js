@@ -9,6 +9,7 @@ app.use(cors());
 app.use(express.json());
 
 const users = [{ email: "test@test.pl", password: bcrypt.hashSync("123456", 10) }];
+const notion = new Client({ auth: process.env.NOTION_KEY });
 
 app.post("/api/login", async (req, res) => {
   const { email, password } = req.body;

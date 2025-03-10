@@ -49,8 +49,41 @@ app.post("/api/login", async (req, res) => {
 });
 
 app.get("/api/tasks", authenticateToken, (req, res) => {
-  res.json([{ id: 1, name: "Task 1" }, { id: 2, name: "Task 2" }]);
+  
+  res.json(getData());
 });
+
+async function getData() {
+  const databaseId = process.env.NOTION_DATABASE_ID;
+  const response = await notion.databases.query({
+    database_id: databaseId,
+    filter: {
+      and: [
+        {
+          property: "Priority",
+          select: {
+            equals: "Ważne/pilne",
+          },
+        },
+      ],
+      or: [
+        {
+          property: "Status",
+          status: {
+            equals: "In progress",
+          },
+        },
+        {
+          property: "Status",
+          status: {
+            equals: "To do",
+          },
+        }
+      ]
+    },
+  });
+  return response;
+}
 
 function authenticateToken(req, res, next) {
   const token = req.headers["authorization"]?.split(" ")[1];

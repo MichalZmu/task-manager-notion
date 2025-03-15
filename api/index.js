@@ -2,6 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
+const { Client } = require("@notionhq/client");
 require("dotenv").config();
 
 const app = express();

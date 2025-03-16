@@ -50,13 +50,15 @@ app.post("/api/login", async (req, res) => {
   res.status(200).json({ message: "Login successful", token });
 });
 
-app.get("/api/tasks", authenticateToken, (req, res) => {
-  let tasks;
-  getData().then(data => {
-    tasks = data;
-  });
-  console.log('tasks: ', tasks);
-  res.json(tasks);
+app.get("/api/tasks", authenticateToken, async (req, res) => {
+  try {
+    const tasks = await getData(); // Czekamy na wyniki przed wysłaniem odpowiedzi
+    console.log('tasks: ', tasks);
+    res.json(tasks);
+  } catch (error) {
+    console.error("Error fetching tasks:", error);
+    res.status(500).json({ error: "Failed to fetch tasks" });
+  }
 });
 
 async function getData() {

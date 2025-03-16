@@ -51,8 +51,12 @@ app.post("/api/login", async (req, res) => {
 });
 
 app.get("/api/tasks", authenticateToken, (req, res) => {
-  
-  res.json(getData());
+  let tasks;
+  getData().then(data => {
+    tasks = data;
+  });
+  console.log('tasks: ', tasks);
+  res.json(tasks);
 });
 
 async function getData() {

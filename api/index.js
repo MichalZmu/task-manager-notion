@@ -73,22 +73,24 @@ async function getData() {
             equals: "Ważne/pilne",
           },
         },
-      ],
-      or: [
         {
-          property: "Status",
-          status: {
-            equals: "In progress",
-          },
-        },
-        {
-          property: "Status",
-          status: {
-            equals: "To do",
-          },
+          or: [
+            {
+              property: "Status",
+              status: {
+                equals: "In progress",
+              },
+            },
+            {
+              property: "Status",
+              status: {
+                equals: "To do",
+              },
+            }
+          ]
         }
       ]
-    },
+    }
   });
   return response;
 }

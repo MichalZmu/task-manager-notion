@@ -52,7 +52,11 @@ app.post("/api/login", async (req, res) => {
 
 app.get("/api/tasks", async (req, res) => {
   try {
-    const tasks = await getData(); // Czekamy na wyniki przed wysłaniem odpowiedzi
+    const { priorities, statuses } = req.query;
+    const priorityArray = Array.isArray(priorities) ? priorities : priorities?.split(",") || [];
+    const statusArray = Array.isArray(statuses) ? statuses : statuses?.split(",") || [];
+    
+    const tasks = await getData(priorityArray, statusArray);
     console.log('tasks: ', tasks);
     res.json(tasks);
   } catch (error) {
@@ -61,37 +65,33 @@ app.get("/api/tasks", async (req, res) => {
   }
 });
 
-async function getData() {
+async function getData(priorities, statuses) {
   const databaseId = process.env.NOTION_DATABASE_ID;
+  
+  const priorityFilters = priorities.map(priority => ({
+    property: "Priority",
+    select: {
+      equals: priority,
+    },
+  }));
+
+  const statusFilters = statuses.map(status => ({
+    property: "Status",
+    status: {
+      equals: status,
+    },
+  }));
+
   const response = await notion.databases.query({
     database_id: databaseId,
     filter: {
       and: [
-        {
-          property: "Priority",
-          select: {
-            equals: "Ważne/pilne",
-          },
-        },
-        {
-          or: [
-            {
-              property: "Status",
-              status: {
-                equals: "In progress",
-              },
-            },
-            {
-              property: "Status",
-              status: {
-                equals: "To do",
-              },
-            }
-          ]
-        }
+        { or: priorityFilters },
+        { or: statusFilters }
       ]
     }
   });
+  
   return response;
 }
 

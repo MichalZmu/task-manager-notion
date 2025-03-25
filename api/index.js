@@ -7,7 +7,7 @@ require("dotenv").config();
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.options('*', cors());
 
 const users = [{ email: "test@test.pl", password: bcrypt.hashSync("123456", 10) }];
 const notion = new Client({ auth: process.env.NOTION_KEY });
@@ -50,7 +50,7 @@ app.post("/api/login", async (req, res) => {
   res.status(200).json({ message: "Login successful", token });
 });
 
-app.get("/api/tasks", authenticateToken, async (req, res) => {
+app.get("/api/tasks", async (req, res) => {
   try {
     const tasks = await getData(); // Czekamy na wyniki przed wysłaniem odpowiedzi
     console.log('tasks: ', tasks);

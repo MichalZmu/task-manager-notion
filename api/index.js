@@ -52,12 +52,13 @@ app.post("/api/login", async (req, res) => {
 
 app.get("/api/tasks", async (req, res) => {
   try {
-    const { priorities, statuses } = req.query;
-    const priorityArray = Array.isArray(priorities) ? priorities : priorities?.split(",") || [];
-    const statusArray = Array.isArray(statuses) ? statuses : statuses?.split(",") || [];
+    const prioritiesDec = decodeURIComponent(req.query.priorities);
+    const statusesDec = decodeURIComponent(req.query.statuses);
+    
+    const priorityArray = Array.isArray(prioritiesDec) ? prioritiesDec : prioritiesDec?.split(",") || [];
+    const statusArray = Array.isArray(statusesDec) ? statusesDec : statusesDec?.split(",") || [];
     
     const tasks = await getData(priorityArray, statusArray);
-    console.log('tasks: ', tasks);
     res.json(tasks);
   } catch (error) {
     console.error("Error fetching tasks:", error);

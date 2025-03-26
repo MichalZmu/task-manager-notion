@@ -54,11 +54,18 @@ app.get("/api/tasks", async (req, res) => {
   try {
     const prioritiesDec = decodeURIComponent(req.query.priorities);
     const statusesDec = decodeURIComponent(req.query.statuses);
+
+    const sortFields = req.query.sort
+      ? req.query.sort.split(",").map(sortParam => {
+          const [property, direction] = sortParam.split(":");
+          return { property, direction: direction === "desc" ? "descending" : "ascending" };
+        })
+      : [];
     
     const priorityArray = Array.isArray(prioritiesDec) ? prioritiesDec : prioritiesDec?.split(",") || [];
     const statusArray = Array.isArray(statusesDec) ? statusesDec : statusesDec?.split(",") || [];
     
-    const tasks = await getData(priorityArray, statusArray);
+    const tasks = await getData(priorityArray, statusArray, sortFields);
     res.json(tasks);
   } catch (error) {
     console.error("Error fetching tasks:", error);
@@ -66,9 +73,9 @@ app.get("/api/tasks", async (req, res) => {
   }
 });
 
-async function getData(priorities, statuses) {
+async function getData(priorities, statuses, sortFields = []) {
   const databaseId = process.env.NOTION_DATABASE_ID;
-  
+
   const priorityFilters = priorities.map(priority => ({
     property: "Priority",
     select: {
@@ -83,18 +90,31 @@ async function getData(priorities, statuses) {
     },
   }));
 
-  const response = await notion.databases.query({
+  // Tworzymy tablicę sortowania tylko jeśli sortFields zawiera jakieś wartości
+  const sorts = sortFields.map(({ property, direction }) => ({
+    property,
+    direction,
+  }));
+
+  const queryOptions = {
     database_id: databaseId,
     filter: {
       and: [
         { or: priorityFilters },
-        { or: statusFilters }
-      ]
-    }
-  });
-  
+        { or: statusFilters },
+      ],
+    },
+  };
+
+  // Dodajemy sortowanie tylko jeśli sortFields nie jest puste
+  if (sorts.length > 0) {
+    queryOptions.sorts = sorts;
+  }
+
+  const response = await notion.databases.query(queryOptions);
   return response;
 }
+
 
 function authenticateToken(req, res, next) {
   const token = req.headers["authorization"]?.split(" ")[1];

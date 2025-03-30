@@ -16,6 +16,9 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
 
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
 const users = [{ email: "test@test.pl", password: bcrypt.hashSync("123456", 10) }];
 const notion = new Client({ auth: process.env.NOTION_KEY });
 

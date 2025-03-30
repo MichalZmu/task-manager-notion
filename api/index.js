@@ -6,8 +6,14 @@ const { Client } = require("@notionhq/client");
 require("dotenv").config();
 
 const app = express();
-app.use(cors());
-app.options('*', cors());
+const corsOptions = {
+  origin: ['http://localhost:3000', 'http://localhost:4200'],
+  methods: 'GET,POST,PUT,DELETE',
+  allowedHeaders: 'Content-Type,Authorization'
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 const users = [{ email: "test@test.pl", password: bcrypt.hashSync("123456", 10) }];
 const notion = new Client({ auth: process.env.NOTION_KEY });

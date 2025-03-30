@@ -9,21 +9,19 @@ const app = express();
 const corsOptions = {
   origin: ['http://localhost:3000', 'http://localhost:4200'],
   methods: 'GET,POST,PUT,DELETE',
-  allowedHeaders: 'Content-Type,Authorization',
-  credentials: true
-};
+  allowedHeaders: 'Content-Type,Authorization'};
 
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
 
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
 
 const users = [{ email: "test@test.pl", password: bcrypt.hashSync("123456", 10) }];
 const notion = new Client({ auth: process.env.NOTION_KEY });
 
 app.post("/api/login", async (req, res) => {
   const { email, password } = req.body;
+  console.log('body', req.body)
 
   // Sprawdzenie, czy podano email i hasło
   if (!email || !password) {

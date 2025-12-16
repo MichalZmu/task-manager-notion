@@ -81,6 +81,96 @@ app.get("/api/tasks", async (req, res) => {
   }
 });
 
+app.get("/api/tasks", async (req, res) => {
+  try {
+    const prioritiesDec = decodeURIComponent(req.query.priorities);
+    const statusesDec = decodeURIComponent(req.query.statuses);
+
+    const sortFields = req.query.sort
+      ? req.query.sort.split(",").map(sortParam => {
+          const [property, direction] = sortParam.split(":");
+          return { property, direction: direction === "desc" ? "descending" : "ascending" };
+        })
+      : [];
+    
+    const priorityArray = Array.isArray(prioritiesDec) ? prioritiesDec : prioritiesDec?.split(",") || [];
+    const statusArray = Array.isArray(statusesDec) ? statusesDec : statusesDec?.split(",") || [];
+    
+    const tasks = await getData(priorityArray, statusArray, sortFields);
+    res.json(tasks);
+  } catch (error) {
+    console.error("Error fetching tasks:", error);
+    res.status(500).json({ error: "Failed to fetch tasks" });
+  }
+});
+
+app.get("/api/tasks/stats", async (req, res) => {
+  try {
+    const prioritiesDec = decodeURIComponent(req.query.priorities || "");
+    const statusesDec = decodeURIComponent(req.query.statuses || "");
+
+    const priorityArray = Array.isArray(prioritiesDec) ? prioritiesDec : prioritiesDec?.split(",") || [];
+    const statusArray = Array.isArray(statusesDec) ? statusesDec : statusesDec?.split(",") || [];
+
+    const { from, to, range } = req.query;
+
+    let startDate, endDate;
+
+    // Obsługa predefiniowanych zakresów czasu
+    if (range) {
+      const now = new Date();
+      switch (range) {
+        case "last_7_days":
+          startDate = new Date(now - 7 * 24 * 60 * 60 * 1000);
+          endDate = now;
+          break;
+        case "last_30_days":
+          startDate = new Date(now - 30 * 24 * 60 * 60 * 1000);
+          endDate = now;
+          break;
+        case "this_month":
+          startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+          endDate = now;
+          break;
+        default:
+          return res.status(400).json({ error: "Invalid range value" });
+      }
+    } else {
+      // Jeśli zakres dat podany ręcznie
+      startDate = from ? new Date(from) : new Date("1970-01-01");
+      endDate   = to   ? new Date(to)   : new Date();
+    }
+
+    // Pobierz taski z istniejącej funkcji getData()
+    const tasks = await getData(priorityArray, statusArray, []);
+
+    console.log('tasks: ', tasks.results[0].properties);
+
+    // FIltruj lokalnie po czasie (jeśli getData nie obsługuje czasu)
+    const filtered = tasks.results.filter(t => {
+      const updated = new Date(t.last_edited_time);
+      return updated >= startDate && updated <= endDate;
+    });
+
+    // Oblicz statystyki
+    const closed = filtered.filter(t => t.properties.Status.status.name === "Done").length;
+    const updated = filtered.filter(t => t.properties.Status.status.name === "In progress").length;
+
+    res.json({
+      period: { from: startDate, to: endDate },
+      stats: {
+        closed,
+        updated
+      },
+      total: filtered.length
+    });
+  } catch (error) {
+    console.error("Error generating stats:", error);
+    res.status(500).json({ error: "Failed to generate stats" });
+  }
+});
+
+
 async function getData(priorities, statuses, sortFields = []) {
   const databaseId = process.env.NOTION_DATABASE_ID;
 

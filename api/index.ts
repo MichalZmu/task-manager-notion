@@ -8,6 +8,7 @@ import dotenv from "dotenv";
 // Uwaga: w ESM w Node/TS czesto zostawia sie .js w sciezkach do plikow lokalnych,
 // bo po buildzie w dist beda .js
 import {statsRouter} from "../routes/habatica.routes.js";
+import {User} from "../models/User.js";
 
 dotenv.config();
 
@@ -47,7 +48,7 @@ app.post("/api/login", async (req: Request, res: Response) => {
     return res.status(400).json({ error: "Email and password are required" });
   }
 
-  const user = users.find((u) => u.email === email);
+  const user = await User.findOne({ email });
   if (!user) {
     return res.status(401).json({ error: "Invalid email or password" });
   }

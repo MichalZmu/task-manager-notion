@@ -1,14 +1,15 @@
-import express, { type NextFunction, type Request, type Response } from "express";
+import express, {type Request, type Response} from "express";
 import cors from "cors";
-import jwt, { type JwtPayload } from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
-import { Client } from "@notionhq/client";
+import {Client} from "@notionhq/client";
 import dotenv from "dotenv";
 
 // Uwaga: w ESM w Node/TS czesto zostawia sie .js w sciezkach do plikow lokalnych,
 // bo po buildzie w dist beda .js
 import {statsRouter} from "../routes/habatica.routes.js";
 import {User} from "../models/User.js";
+import {authenticateToken} from "../middleware/auth.js";
 
 dotenv.config();
 
@@ -27,7 +28,7 @@ app.use(express.json());
 
 const notion = new Client({ auth: process.env.NOTION_KEY });
 
-function requireEnv(name: string): string {
+export function requireEnv(name: string): string {
   const v = process.env[name];
   if (!v) throw new Error(`Missing env var: ${name}`);
   return v;
@@ -53,7 +54,7 @@ app.post("/api/login", async (req: Request, res: Response) => {
     return res.status(401).json({ error: "Invalid email or password" });
   }
 
-  const token = jwt.sign({ email: user.email }, JWT_SECRET, { expiresIn: "1h" });
+  const token = jwt.sign({ email: user.email, userId: user.id }, JWT_SECRET, { expiresIn: "1h" });
 
   res.cookie("token", token, {
     httpOnly: true,
@@ -102,6 +103,51 @@ app.post("/api/register", async (req: Request, res: Response) => {
   }
 });
 
+app.put("/api/user/habitica", authenticateToken, async (req: Request, res: Response) => {
+  // 1. Pobieramy ID użytkownika z tokena (dzięki middleware authenticateToken)
+  // Upewnij się, że w tokenie przy logowaniu zapisujesz _id lub email, który pozwoli znaleźć usera
+  const userEmail = (req as any).user.email;
+
+  // 2. Pobieramy nowe dane z body requestu
+  const { habiticaUserId, habiticaApiKey } = req.body as {
+    habiticaUserId?: string;
+    habiticaApiKey?: string;
+  };
+
+  // 3. Walidacja - sprawdzamy czy cokolwiek przyszło
+  if (!habiticaUserId && !habiticaApiKey) {
+    return res.status(400).json({ error: "No settings provided to update" });
+  }
+
+  try {
+    // 4. Szukamy użytkownika i aktualizujemy pola
+    // Używamy { new: true }, aby otrzymać zaktualizowany obiekt (opcjonalne)
+    const updatedUser = await User.findOneAndUpdate(
+        { email: userEmail }, // Kryterium wyszukiwania (może być też _id)
+        {
+          $set: {
+            habiticaUserId: habiticaUserId,
+            habiticaApiKey: habiticaApiKey
+          }
+        },
+        { new: true, runValidators: true } // Opcje
+    );
+
+    if (!updatedUser) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    // 5. Zwracamy sukces
+    return res.status(200).json({
+      message: "Habitica settings updated successfully",
+    });
+
+  } catch (error) {
+    console.error("Settings update error:", error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 function parseCsvQuery(value: unknown): string[] {
   if (Array.isArray(value)) {
     return value.flatMap((v) => parseCsvQuery(v));
@@ -128,7 +174,7 @@ function parseSortQuery(value: unknown): SortField[] {
   });
 }
 
-app.get("/api/tasks", async (req: Request, res: Response) => {
+app.get("/api/tasks", authenticateToken, async (req: Request, res: Response) => {
   try {
     const priorities = parseCsvQuery(req.query.priorities);
     const statuses = parseCsvQuery(req.query.statuses);
@@ -142,7 +188,7 @@ app.get("/api/tasks", async (req: Request, res: Response) => {
   }
 });
 
-app.get("/api/tasks/stats", async (req: Request, res: Response) => {
+app.get("/api/tasks/stats", authenticateToken, async (req: Request, res: Response) => {
   try {
     const priorities = parseCsvQuery(req.query.priorities);
     const statuses = parseCsvQuery(req.query.statuses);
@@ -234,16 +280,16 @@ async function getData(priorities: string[], statuses: string[], sortFields: Sor
   return notion.databases.query(queryOptions);
 }
 
-function authenticateToken(req: Request, res: Response, next: NextFunction) {
-  const token = req.headers["authorization"]?.split(" ")[1];
-  if (!token) return res.status(403).json({ error: "No token provided" });
-
-  jwt.verify(token, JWT_SECRET, (err, user) => {
-    if (err) return res.status(403).json({ error: "Invalid token" });
-    (req as any).user = user as JwtPayload;
-    next();
-  });
-}
+// function authenticateToken(req: Request, res: Response, next: NextFunction) {
+//   const token = req.headers["authorization"]?.split(" ")[1];
+//   if (!token) return res.status(403).json({ error: "No token provided" });
+//
+//   jwt.verify(token, JWT_SECRET, (err, user) => {
+//     if (err) return res.status(403).json({ error: "Invalid token" });
+//     (req as any).user = user as JwtPayload;
+//     next();
+//   });
+// }
 
 // (W razie potrzeby: app.use("/api", authenticateToken);)
 

@@ -1,9 +1,9 @@
 import { habiticaGetTasks } from "./habitica.js";
 
-export async function getDailyStats(opts: { date: string; timezone: string; includeTasks: boolean }) {
+export async function getDailyStats(opts: { date: string; timezone: string; includeTasks: boolean, userId: string }) {
     const [dailies, todos] = await Promise.all([
-        habiticaGetTasks("dailys"),
-        habiticaGetTasks("todos"),
+        habiticaGetTasks(opts.userId, "dailys"),
+        habiticaGetTasks(opts.userId, "todos"),
     ]);
 
     const dueDailies = dailies.filter(t => t.isDue !== false); // uproszczenie: “na dziś”

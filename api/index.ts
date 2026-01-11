@@ -24,11 +24,6 @@ app.use(cors(corsOptions));
 app.options("*", cors(corsOptions));
 app.use(express.json());
 
-type AppUser = { email: string; password: string };
-
-const users: AppUser[] = [
-  { email: "test@test.pl", password: bcrypt.hashSync("123456", 10) },
-];
 
 const notion = new Client({ auth: process.env.NOTION_KEY });
 
@@ -67,6 +62,44 @@ app.post("/api/login", async (req: Request, res: Response) => {
   });
 
   return res.status(200).json({ message: "Login successful", token });
+});
+
+app.post("/api/register", async (req: Request, res: Response) => {
+  const { email, password } = req.body as { email?: string; password?: string };
+
+  if (!email || !password) {
+    return res.status(400).json({ error: "Email and password are required" });
+  }
+
+  try {
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      return res.status(409).json({ error: "User already exists" });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const newUser = new User({
+      email,
+      password: hashedPassword,
+    });
+
+    await newUser.save();
+
+    const token = jwt.sign({ email: newUser.email }, JWT_SECRET, { expiresIn: "1h" });
+
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+    });
+
+    return res.status(201).json({ message: "User registered successfully", token });
+
+  } catch (error) {
+    console.error("Registration error:", error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
 });
 
 function parseCsvQuery(value: unknown): string[] {

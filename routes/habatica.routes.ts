@@ -1,6 +1,6 @@
-import { Router } from "express";
-import { z } from "zod";
-import { getDailyStats } from "../services/state-service.js";
+import {Router} from "express";
+import {z} from "zod";
+import {getDailyStats, getHabiticaTasks} from "../services/state-service.js";
 import {AuthenticatedRequest} from "../types/authenticated-request.js";
 import {authenticateToken} from "../middleware/auth.js";
 
@@ -14,7 +14,7 @@ const dailyQuerySchema = z.object({
 
 statsRouter.get("/daily", authenticateToken, async (req, res) => {
     const parsed = dailyQuerySchema.safeParse(req.query);
-    if (!parsed.success) return res.status(400).json({ error: "Bad query", details: parsed.error.flatten() });
+    if (!parsed.success) return res.status(400).json({error: "Bad query", details: parsed.error.flatten()});
     const authReq = req as AuthenticatedRequest;
     console.log('user', authReq.user);
     console.log('parsed', parsed);
@@ -23,7 +23,7 @@ statsRouter.get("/daily", authenticateToken, async (req, res) => {
     const userId = authReq.user?.userId;
 
     if (!userId) {
-        return res.status(401).json({ error: "Unauthorized: Missing user ID" });
+        return res.status(401).json({error: "Unauthorized: Missing user ID"});
     }
 
     const date = parsed.data.date ?? new Date().toISOString().slice(0, 10);
@@ -31,9 +31,61 @@ statsRouter.get("/daily", authenticateToken, async (req, res) => {
     const includeTasks = parsed.data.includeTasks === "1";
 
     try {
-        const result = await getDailyStats({ date, timezone, includeTasks, userId });
+        const result = await getDailyStats({date, timezone, includeTasks, userId});
         res.json(result);
     } catch (e: any) {
-        res.status(500).json({ error: "Internal error", message: e?.message ?? String(e) });
+        res.status(500).json({error: "Internal error", message: e?.message ?? String(e)});
     }
+});
+
+statsRouter.get("/tasks", authenticateToken, async (req, res) => {
+    // 1. Walidacja parametrów query
+    const parsed = tasksQuerySchema.safeParse(req.query);
+
+    if (!parsed.success) {
+        return res.status(400).json({
+            error: "Bad query",
+            details: parsed.error.flatten()
+        });
+    }
+
+    const authReq = req as AuthenticatedRequest;
+    const userId = authReq.user?.userId;
+
+    if (!userId) {
+        return res.status(401).json({error: "Unauthorized: Missing user ID"});
+    }
+
+    // 3. Wyciągnięcie zwalidowanych danych
+    const type = parsed.data.type; // np. 'todos'
+    const status = parsed.data.status; // np. 'active'
+
+    try {
+        // 4. Wywołanie funkcji serwisowej (którą musisz zaimplementować/zaimportować)
+        const tasks = await getHabiticaTasks({
+            userId,
+            type,
+            status
+        });
+
+        res.json(tasks);
+    } catch (e: any) {
+        // Logowanie błędu dla debugowania (opcjonalne, ale zalecane)
+        console.error("Error fetching tasks:", e);
+
+        res.status(500).json({
+            error: "Internal error",
+            message: e?.message ?? String(e)
+        });
+    }
+});
+
+// Schemat dla endpointu zadań
+const tasksQuerySchema = z.object({
+    // Typ zadania w Habitica: 'habits', 'dailys', 'todos', 'rewards'
+    // Opcjonalne - jeśli brak, pobieramy wszystkie lub domyślne
+    type: z.enum(["habits", "dailys", "todos", "rewards"]).optional(),
+
+    // Opcjonalny status dla Todos (np. 'active', 'completed')
+    status: z.enum(["active", "completed"]).optional()
 });

@@ -1,13 +1,20 @@
 import {User} from "../models/User.js";
 
-type HabiticaTask = {
+export interface HabiticaTask {
     id: string;
-    type: "daily" | "todo" | "habit" | "reward";
     text: string;
-    completed?: boolean;
-    isDue?: boolean;
+    completed: boolean;
+    type: string;
     tags?: string[];
-};
+    isDue?: boolean;
+
+    notes?: string;
+    date?: string;
+    value?: number;
+    priority?: number;
+}
+
+export type HabiticaTaskType = "habits" | "dailys" | "todos" | "rewards";
 
 const HABITICA_BASE = "https://habitica.com/api/v3";
 
@@ -44,8 +51,10 @@ export async function getHabiticaHeaders(userId: string) {
 //     return r.json();
 // }
 
-export async function habiticaGetTasks(userId: string, type?: "dailys" | "todos"): Promise<HabiticaTask[]> {
+export async function habiticaGetTasks(userId: string, type?: HabiticaTaskType): Promise<HabiticaTask[]> {
+    // Logika URL pozostaje bez zmian, bo opiera się na stringu
     const url = type ? `${HABITICA_BASE}/tasks/user?type=${type}` : `${HABITICA_BASE}/tasks/user`;
+
     const r = await fetch(url, {headers: await getHabiticaHeaders(userId)});
     if (!r.ok) {
         const body = await r.text();

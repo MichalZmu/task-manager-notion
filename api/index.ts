@@ -294,7 +294,7 @@ async function getData(priorities: string[], statuses: string[], sortFields: Sor
 // (W razie potrzeby: app.use("/api", authenticateToken);)
 
 // Uwaga: zostawiam Twoja sciezke /habatica tak jak masz
-app.use("/habitica", statsRouter);
+app.use("/api/habitica", statsRouter);
 
 export default app;
 export { authenticateToken };

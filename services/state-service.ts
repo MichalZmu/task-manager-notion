@@ -1,4 +1,10 @@
-import { habiticaGetTasks } from "./habitica.js";
+import {habiticaGetTasks, HabiticaTaskType} from "./habitica.js";
+
+interface GetTasksOptions {
+    userId: string;
+    type?: HabiticaTaskType;
+    status?: "active" | "completed";
+}
 
 export async function getDailyStats(opts: { date: string; timezone: string; includeTasks: boolean, userId: string }) {
     const [dailies, todos] = await Promise.all([
@@ -7,10 +13,10 @@ export async function getDailyStats(opts: { date: string; timezone: string; incl
     ]);
 
     const dueDailies = dailies.filter(t => t.isDue !== false); // uproszczenie: “na dziś”
-    const dailyDone = dueDailies.filter(t => t.completed === true).length;
+    const dailyDone = dueDailies.filter(t => t.completed).length;
     const dailyTotal = dueDailies.length;
 
-    const todoDone = todos.filter(t => t.completed === true).length;
+    const todoDone = todos.filter(t => t.completed).length;
     const todoTotal = todos.length;
 
     const result: any = {
@@ -22,10 +28,37 @@ export async function getDailyStats(opts: { date: string; timezone: string; incl
 
     if (opts.includeTasks) {
         result.tasks = {
-            daily: dueDailies.map(t => ({ id: t.id, text: t.text, completed: !!t.completed, tags: t.tags ?? [] })),
-            todos: todos.map(t => ({ id: t.id, text: t.text, completed: !!t.completed, tags: t.tags ?? [] })),
+            daily: dueDailies.map(t => ({ id: t.id, text: t.text, completed: t.completed, tags: t.tags ?? [] })),
+            todos: todos.map(t => ({ id: t.id, text: t.text, completed: t.completed, tags: t.tags ?? [] })),
         };
     }
 
     return result;
+}
+
+export async function getHabiticaTasks(opts: GetTasksOptions) {
+    // Teraz TypeScript nie zgłosi błędu, bo typy są zgodne
+    const tasks = await habiticaGetTasks(opts.userId, opts.type);
+
+    let filteredTasks = tasks;
+
+    if (opts.status) {
+        if (opts.status === "completed") {
+            filteredTasks = tasks.filter(t => t.completed);
+        } else if (opts.status === "active") {
+            filteredTasks = tasks.filter(t => !t.completed);
+        }
+    }
+
+    return filteredTasks.map(t => ({
+        id: t.id,
+        type: t.type,
+        text: t.text,
+        notes: t.notes || "",
+        completed: t.completed,
+        tags: t.tags ?? [],
+        isDue: t.isDue,
+        date: t.date,
+        value: t.value
+    }));
 }

@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
-import {requireEnv} from "../api/index.js";
+import {requireEnv} from "../config/env.js";
 
 
 export const authenticateToken = (req: Request, res: Response, next: NextFunction) => {

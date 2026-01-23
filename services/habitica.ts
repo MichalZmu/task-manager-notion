@@ -60,6 +60,6 @@ export async function habiticaGetTasks(userId: string, type?: HabiticaTaskType):
         const body = await r.text();
         throw new Error(`Habitica tasks failed: ${r.status} ${body}`);
     }
-    const json = await r.json();
-    return json.data as HabiticaTask[];
+    const json = (await r.json()) as { data: HabiticaTask[] };
+    return json.data;
 }

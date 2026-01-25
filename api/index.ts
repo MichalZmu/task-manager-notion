@@ -27,12 +27,6 @@ app.use(cors(corsOptions));
 app.options("*", cors(corsOptions));
 app.use(express.json());
 
-app.use("/api", authRoutes);
-
-app.use("/api/user", userRoutes);
-app.use("/api/tasks", taskRoutes);
-app.use("/api/habitica", statsRouter);
-
 app.use(async (req, res, next) => {
   try {
     await connectDB();
@@ -42,5 +36,11 @@ app.use(async (req, res, next) => {
     res.status(500).json({ error: "Database connection failed" });
   }
 });
+
+app.use("/api", authRoutes);
+app.use("/api/user", userRoutes);
+app.use("/api/tasks", taskRoutes);
+app.use("/api/habitica", statsRouter);
+
 
 export default app;

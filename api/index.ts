@@ -26,9 +26,7 @@ app.use(cors(corsOptions));
 app.options("*", cors(corsOptions));
 app.use(express.json());
 
-// Rejestracja tras
-app.use("/api", authRoutes);            // /api/login, /api/register (uwaga: w auth.routes nie dałem prefixu, wiec tutaj /api pasuje idealnie, ale w kontrolerze ścieżki to /login)
-// POPRAWKA: w auth.routes.ts zdefiniowałem /login, więc app.use("/api", ...) da /api/login. OK.
+app.use("/api", authRoutes);
 
 app.use("/api/user", userRoutes);       // /api/user/habitica
 app.use("/api/tasks", taskRoutes);      // /api/tasks oraz /api/tasks/stats

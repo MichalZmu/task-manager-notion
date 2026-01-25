@@ -6,6 +6,7 @@ import authRoutes from "../routes/auth.routes.js";
 import userRoutes from "../routes/user.routes.js";
 import taskRoutes from "../routes/task.routes.js";
 import { statsRouter } from "../routes/habitica.routes.js";
+import connectDB from "../utils/db.js";
 
 dotenv.config();
 
@@ -28,8 +29,18 @@ app.use(express.json());
 
 app.use("/api", authRoutes);
 
-app.use("/api/user", userRoutes);       // /api/user/habitica
-app.use("/api/tasks", taskRoutes);      // /api/tasks oraz /api/tasks/stats
-app.use("/api/habitica", statsRouter);  // /api/habitica/...
+app.use("/api/user", userRoutes);
+app.use("/api/tasks", taskRoutes);
+app.use("/api/habitica", statsRouter);
+
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error("Database connection failed:", error);
+    res.status(500).json({ error: "Database connection failed" });
+  }
+});
 
 export default app;

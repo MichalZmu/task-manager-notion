@@ -20,7 +20,6 @@ const corsOptions: cors.CorsOptions = {
   origin: '*',
   methods: ["GET", "POST", "PUT", "DELETE"],
   allowedHeaders: ["Content-Type", "Authorization"],
-  credentials: true // Pamiętaj o tym jeśli używasz cookies
 };
 
 app.use(cors(corsOptions));

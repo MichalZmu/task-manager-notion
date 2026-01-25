@@ -1,21 +1,23 @@
-// src/index.ts
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 
-// Importy routerów
 import authRoutes from "../routes/auth.routes.js";
 import userRoutes from "../routes/user.routes.js";
 import taskRoutes from "../routes/task.routes.js";
-import { statsRouter } from "../routes/habitica.routes.js"; // To zostawiamy jak było
+import { statsRouter } from "../routes/habitica.routes.js";
 
 dotenv.config();
 
 const app = express();
 
+const ALLOWED_ORIGIN =
+    process.env.NODE_ENV === 'production'
+        ? ["http://localhost:3000", "http://localhost:4200"]
+        : '*';
 
 const corsOptions: cors.CorsOptions = {
-  origin: ["http://localhost:3000", "http://localhost:4200"],
+  origin: ALLOWED_ORIGIN,
   methods: ["GET", "POST", "PUT", "DELETE"],
   allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true // Pamiętaj o tym jeśli używasz cookies

@@ -3,6 +3,7 @@ import {z} from "zod";
 import {getDailyStats, getHabiticaTasks} from "../services/state-service.js";
 import {AuthenticatedRequest} from "../types/authenticated-request.js";
 import {authenticateToken} from "../middleware/auth.js";
+import {saveTaskEvent} from "../services/habitica.js";
 
 export const statsRouter = Router();
 
@@ -80,12 +81,54 @@ statsRouter.get("/tasks", authenticateToken, async (req, res) => {
     }
 });
 
-// Schemat dla endpointu zadań
 const tasksQuerySchema = z.object({
-    // Typ zadania w Habitica: 'habits', 'dailys', 'todos', 'rewards'
-    // Opcjonalne - jeśli brak, pobieramy wszystkie lub domyślne
     type: z.enum(["habits", "dailys", "todos", "rewards"]).optional(),
 
     // Opcjonalny status dla Todos (np. 'active', 'completed')
     status: z.enum(["active", "completed"]).optional()
+});
+
+const habiticaWebhookSchema = z.object({
+    type: z.string(),
+    direction: z.string().optional(),
+    task: z.object({
+        id: z.string(),
+        text: z.string(),
+        type: z.string(),
+        value: z.number().optional()
+    }),
+    user: z.object({
+        _id: z.string() // ID użytkownika w Habitica
+    })
+});
+
+statsRouter.post("/webhook", async (req, res) => {
+    const parsed = habiticaWebhookSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+        console.error("Nieprawidłowy payload webhooka", parsed.error);
+        return res.status(200).send("OK");
+    }
+
+    const { type, direction, task, user } = parsed.data;
+
+    if (type === 'scored') {
+        try {
+            // Przekazujemy direction, aby serwis wiedział czy dodać czy odjąć punkt w statystykach
+            await saveTaskEvent({
+                habiticaId: task.id,
+                text: task.text,
+                type: task.type,
+                direction: direction ?? '', // 'up' lub 'down'
+                timestamp: new Date()
+            });
+
+            console.log(`Przetworzono zadanie [${direction}]: ${task.text}`);
+        } catch (e) {
+            console.error("Błąd zapisu do bazy danych:", e);
+            // Nadal zwracamy 200, chyba że chcesz, aby Habitica ponowiła próbę przy błędzie bazy
+        }
+    }
+
+    res.status(200).json({ status: "success" });
 });

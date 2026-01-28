@@ -1,4 +1,6 @@
 import {User} from "../models/User.js";
+import TaskEvent, {ITaskEvent, SaveTaskParams} from "../models/TaskEvent.js";
+import connectDB from "../utils/db.js";
 
 export interface HabiticaTask {
     id: string;
@@ -51,3 +53,17 @@ export async function habiticaGetTasks(userId: string, type?: HabiticaTaskType):
     const json = (await r.json()) as { data: HabiticaTask[] };
     return json.data;
 }
+
+export const saveTaskEvent = async (data: SaveTaskParams): Promise<ITaskEvent> => {
+    await connectDB();
+
+    const event = new TaskEvent({
+        habiticaId: data.habiticaId,
+        text: data.text,
+        type: data.type,
+        direction: data.direction,
+        value: data.value || 0
+    });
+
+    return await event.save();
+};

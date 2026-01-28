@@ -112,6 +112,10 @@ statsRouter.post("/webhook", async (req, res) => {
 
     const { type, direction, task, user } = parsed.data;
 
+    if (user._id !== process.env.HABITICA_USER_ID) {
+        return res.status(200).send("Ignored");
+    }
+
     if (type === 'scored') {
         try {
             // Przekazujemy direction, aby serwis wiedział czy dodać czy odjąć punkt w statystykach

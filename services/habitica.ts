@@ -67,3 +67,26 @@ export const saveTaskEvent = async (data: SaveTaskParams): Promise<ITaskEvent> =
 
     return await event.save();
 };
+
+interface GetHistoryOptions {
+    limit?: number;
+    type?: 'daily' | 'todo' | 'habit';
+}
+
+export async function getStoredTaskEvents(options: GetHistoryOptions = {}): Promise<ITaskEvent[]> {
+    const limit = options.limit || 50;
+    const query: any = {};
+
+    if (options.type) {
+        query.type = options.type;
+    }
+
+    const events = await TaskEvent.find(query)
+        .sort({ createdAt: -1 }) // Sortujemy malejąco (najnowsze na górze)
+        .limit(limit)
+        .lean(); // .lean() zwraca czyste obiekty JS zamiast ciężkich instancji Mongoose (szybciej)
+
+    // Rzutowanie na any/ITaskEvent[] jest bezpieczne po lean(),
+    // choć lean zmienia typ _id na object/string zależnie od konfigu.
+    return events as unknown as ITaskEvent[];
+}

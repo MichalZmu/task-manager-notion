@@ -37,7 +37,6 @@ export async function getDailyStats(opts: { date: string; timezone: string; incl
 }
 
 export async function getHabiticaTasks(opts: GetTasksOptions) {
-    // Teraz TypeScript nie zgłosi błędu, bo typy są zgodne
     const tasks = await habiticaGetTasks(opts.userId, opts.type);
 
     let filteredTasks = tasks;

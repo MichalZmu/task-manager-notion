@@ -3,7 +3,7 @@ import {z} from "zod";
 import {getDailyStats, getHabiticaTasks} from "../services/state-service.js";
 import {AuthenticatedRequest} from "../types/authenticated-request.js";
 import {authenticateToken} from "../middleware/auth.js";
-import {saveTaskEvent} from "../services/habitica.js";
+import {getStoredTaskEvents, saveTaskEvent} from "../services/habitica.js";
 
 export const statsRouter = Router();
 
@@ -40,7 +40,6 @@ statsRouter.get("/daily", authenticateToken, async (req, res) => {
 });
 
 statsRouter.get("/tasks", authenticateToken, async (req, res) => {
-    // 1. Walidacja parametrów query
     const parsed = tasksQuerySchema.safeParse(req.query);
 
     if (!parsed.success) {
@@ -57,12 +56,10 @@ statsRouter.get("/tasks", authenticateToken, async (req, res) => {
         return res.status(401).json({error: "Unauthorized: Missing user ID"});
     }
 
-    // 3. Wyciągnięcie zwalidowanych danych
     const type = parsed.data.type; // np. 'todos'
     const status = parsed.data.status; // np. 'active'
 
     try {
-        // 4. Wywołanie funkcji serwisowej (którą musisz zaimplementować/zaimportować)
         const tasks = await getHabiticaTasks({
             userId,
             type,
@@ -130,9 +127,25 @@ statsRouter.post("/webhook", async (req, res) => {
             console.log(`Przetworzono zadanie [${direction}]: ${task.text}`);
         } catch (e) {
             console.error("Błąd zapisu do bazy danych:", e);
-            // Nadal zwracamy 200, chyba że chcesz, aby Habitica ponowiła próbę przy błędzie bazy
         }
     }
 
     res.status(200).json({ status: "success" });
+});
+
+statsRouter.get("/history", async (req, res) => {
+    try {
+        const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
+        const type = req.query.type as 'daily' | 'todo' | 'habit' | undefined;
+
+        const events = await getStoredTaskEvents({ limit, type });
+
+        res.status(200).json({
+            count: events.length,
+            data: events
+        });
+    } catch (error) {
+        console.error("Błąd pobierania historii webhooków:", error);
+        res.status(500).json({ error: "Nie udało się pobrać historii" });
+    }
 });

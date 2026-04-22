@@ -22,7 +22,7 @@ export const login = async (req: Request, res: Response) => {
         return res.status(401).json({ error: "Invalid email or password" });
     }
 
-    const token = jwt.sign({ email: user.email, userId: user.id }, JWT_SECRET, { expiresIn: "1h" });
+    const token = jwt.sign({ email: user.email, userId: user.id }, JWT_SECRET, { expiresIn: "1d" });
 
     res.cookie("token", token, {
         httpOnly: true,

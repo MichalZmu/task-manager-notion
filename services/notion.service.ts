@@ -6,7 +6,6 @@ const notion = new Client({ auth: NOTION_KEY });
 
 type SortField = { property: string; direction: "ascending" | "descending" };
 
-// Funkcje pomocnicze (nie eksportujemy ich, bo są używane tylko wewnątrz serwisu)
 function parseCsvQuery(value: unknown): string[] {
     if (Array.isArray(value)) {
         return value.flatMap((v) => parseCsvQuery(v));
@@ -26,41 +25,58 @@ function parseSortQuery(value: unknown): SortField[] {
     });
 }
 
-// Główna funkcja pobierająca dane
-async function queryDatabase(priorities: string[], statuses: string[], sortFields: SortField[] = []) {
-    const priorityFilters = priorities.map((priority) => ({
-        property: "Priority",
-        select: { equals: priority },
-    }));
+type SelectFilter = { property: string; select: { equals: string } };
+type StatusFilter = { property: string; status: { equals: string } };
+type OrCondition = { or: (SelectFilter | StatusFilter)[] };
 
-    const statusFilters = statuses.map((status) => ({
-        property: "Status",
-        status: { equals: status },
-    }));
-
-    const sorts = sortFields.map(({ property, direction }) => ({
-        property,
-        direction,
-    }));
-
-    const queryOptions: any = {
-        database_id: NOTION_DATABASE_ID,
-        filter: {
-            and: [
-                { or: priorityFilters.length ? priorityFilters : [{ property: "Priority", select: { is_not_empty: true } }] },
-                { or: statusFilters.length ? statusFilters : [{ property: "Status", status: { is_not_empty: true } }] },
-            ],
-        },
+interface NotionQueryOptions {
+    database_id: string;
+    filter?: {
+        and: OrCondition[];
     };
-
-    if (sorts.length > 0) {
-        queryOptions.sorts = sorts;
-    }
-
-    return notion.databases.query(queryOptions);
+    sorts?: SortField[];
 }
 
-// Eksportujemy serwis z metodami, które formatują input z requestu
+async function queryDatabase(priorities: string[], statuses: string[], sortFields: SortField[] = []) {
+    const andConditions: OrCondition[] = [];
+
+    if (priorities && priorities.length > 0) {
+        andConditions.push({
+            or: priorities.map((priority): SelectFilter => ({
+                property: "Priority",
+                select: { equals: priority },
+            }))
+        });
+    }
+
+    if (statuses && statuses.length > 0) {
+        andConditions.push({
+            or: statuses.map((status): StatusFilter => ({
+                property: "Status",
+                status: { equals: status },
+            }))
+        });
+    }
+
+    const queryOptions: NotionQueryOptions = {
+        database_id: NOTION_DATABASE_ID,
+    };
+
+    if (andConditions.length > 0) {
+        queryOptions.filter = {
+            and: andConditions
+        };
+    }
+
+    if (sortFields && sortFields.length > 0) {
+        queryOptions.sorts = sortFields.map(({ property, direction }) => ({
+            property,
+            direction,
+        }));
+    }
+    return notion.databases.query(queryOptions as any);
+}
+
 export const notionService = {
     getTasks: async (query: any) => {
         const priorities = parseCsvQuery(query.priorities);
@@ -70,7 +86,6 @@ export const notionService = {
         return queryDatabase(priorities, statuses, sortFields);
     },
 
-    // Wersja dla statystyk (ignoruje sortowanie)
     getTasksForStats: async (query: any) => {
         const priorities = parseCsvQuery(query.priorities);
         const statuses = parseCsvQuery(query.statuses);

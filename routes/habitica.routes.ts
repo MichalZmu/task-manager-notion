@@ -1,6 +1,6 @@
 import {Router} from "express";
 import {z} from "zod";
-import {getDailyStats, getHabiticaTasks} from "../services/state-service.js";
+import {completeHabiticaTodo, getDailyStats, getHabiticaTasks} from "../services/state-service.js";
 import {AuthenticatedRequest} from "../types/authenticated-request.js";
 import {authenticateToken} from "../middleware/auth.js";
 import {getStoredTaskEvents, saveTaskEvent} from "../services/habitica.js";
@@ -83,6 +83,44 @@ const tasksQuerySchema = z.object({
 
     // Opcjonalny status dla Todos (np. 'active', 'completed')
     status: z.enum(["active", "completed"]).optional()
+});
+
+const completeTodoParamsSchema = z.object({
+    taskId: z.string().min(1)
+});
+
+statsRouter.post("/tasks/:taskId/complete", authenticateToken, async (req, res) => {
+    const parsed = completeTodoParamsSchema.safeParse(req.params);
+
+    if (!parsed.success) {
+        return res.status(400).json({
+            error: "Bad params",
+            details: parsed.error.flatten()
+        });
+    }
+
+    const authReq = req as AuthenticatedRequest;
+    const userId = authReq.user?.userId;
+
+    if (!userId) {
+        return res.status(401).json({error: "Unauthorized: Missing user ID"});
+    }
+
+    try {
+        const result = await completeHabiticaTodo({
+            userId,
+            taskId: parsed.data.taskId
+        });
+
+        return res.json(result);
+    } catch (e: any) {
+        console.error("Error completing Habitica todo:", e);
+
+        return res.status(e?.statusCode ?? 500).json({
+            error: e?.statusCode === 404 ? "Not found" : "Internal error",
+            message: e?.message ?? String(e)
+        });
+    }
 });
 
 const habiticaWebhookSchema = z.object({

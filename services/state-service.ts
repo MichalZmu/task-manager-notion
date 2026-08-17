@@ -1,4 +1,4 @@
-import {habiticaGetTasks, HabiticaTaskType} from "./habitica.js";
+import {habiticaGetTasks, habiticaScoreTask, HabiticaTaskType} from "./habitica.js";
 
 interface GetTasksOptions {
     userId: string;
@@ -57,7 +57,55 @@ export async function getHabiticaTasks(opts: GetTasksOptions) {
         completed: t.completed,
         tags: t.tags ?? [],
         isDue: t.isDue,
+        createdAt: t.createdAt,
         date: t.date,
         value: t.value
     }));
+}
+
+export async function completeHabiticaTodo(opts: { userId: string; taskId: string }) {
+    const todos = await habiticaGetTasks(opts.userId, "todos");
+    const todo = todos.find(t => t.id === opts.taskId);
+
+    if (!todo) {
+        const error = new Error("Habitica todo task not found");
+        (error as any).statusCode = 404;
+        throw error;
+    }
+
+    if (todo.completed) {
+        return {
+            task: {
+                id: todo.id,
+                type: todo.type,
+                text: todo.text,
+                notes: todo.notes || "",
+                completed: todo.completed,
+                tags: todo.tags ?? [],
+                isDue: todo.isDue,
+                createdAt: todo.createdAt,
+                date: todo.date,
+                value: todo.value
+            },
+            alreadyCompleted: true
+        };
+    }
+
+    const completedTodo = await habiticaScoreTask(opts.userId, opts.taskId, "up");
+
+    return {
+        task: {
+            id: completedTodo.id,
+            type: completedTodo.type,
+            text: completedTodo.text,
+            notes: completedTodo.notes || "",
+            completed: completedTodo.completed,
+            tags: completedTodo.tags ?? [],
+            isDue: completedTodo.isDue,
+            createdAt: completedTodo.createdAt,
+            date: completedTodo.date,
+            value: completedTodo.value
+        },
+        alreadyCompleted: false
+    };
 }

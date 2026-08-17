@@ -9,6 +9,7 @@ export interface HabiticaTask {
     type: string;
     tags?: string[];
     isDue?: boolean;
+    createdAt?: string;
 
     notes?: string;
     date?: string;
@@ -17,6 +18,7 @@ export interface HabiticaTask {
 }
 
 export type HabiticaTaskType = "habits" | "dailys" | "todos" | "rewards";
+export type HabiticaScoreDirection = "up" | "down";
 
 const HABITICA_BASE = "https://habitica.com/api/v3";
 
@@ -51,6 +53,27 @@ export async function habiticaGetTasks(userId: string, type?: HabiticaTaskType):
         throw new Error(`Habitica tasks failed: ${r.status} ${body}`);
     }
     const json = (await r.json()) as { data: HabiticaTask[] };
+    return json.data;
+}
+
+export async function habiticaScoreTask(
+    userId: string,
+    taskId: string,
+    direction: HabiticaScoreDirection
+): Promise<HabiticaTask> {
+    const url = `${HABITICA_BASE}/tasks/${encodeURIComponent(taskId)}/score/${direction}`;
+
+    const r = await fetch(url, {
+        method: "POST",
+        headers: await getHabiticaHeaders(userId),
+    });
+
+    if (!r.ok) {
+        const body = await r.text();
+        throw new Error(`Habitica score task failed: ${r.status} ${body}`);
+    }
+
+    const json = (await r.json()) as { data: HabiticaTask };
     return json.data;
 }
 

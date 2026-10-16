@@ -1,4 +1,4 @@
-import {habiticaGetTasks, HabiticaTaskType} from "./habitica.js";
+import {habiticaGetTags, habiticaGetTasks, HabiticaTaskType} from "./habitica.js";
 
 interface GetTasksOptions {
     userId: string;
@@ -38,6 +38,8 @@ export async function getDailyStats(opts: { date: string; timezone: string; incl
 
 export async function getHabiticaTasks(opts: GetTasksOptions) {
     const tasks = await habiticaGetTasks(opts.userId, opts.type);
+    const tags = tasks.some(task => task.tags?.length) ? await habiticaGetTags(opts.userId) : [];
+    const tagNames = new Map(tags.map(tag => [tag.id, tag.name]));
 
     let filteredTasks = tasks;
 
@@ -56,8 +58,11 @@ export async function getHabiticaTasks(opts: GetTasksOptions) {
         notes: t.notes || "",
         completed: t.completed,
         tags: t.tags ?? [],
+        tagNames: (t.tags ?? []).map(id => tagNames.get(id)).filter((name): name is string => !!name),
         isDue: t.isDue,
+        createdAt: t.createdAt,
         date: t.date,
-        value: t.value
+        value: t.value,
+        priority: t.priority,
     }));
 }

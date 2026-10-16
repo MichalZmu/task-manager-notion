@@ -3,7 +3,7 @@ import {z} from "zod";
 import {getDailyStats, getHabiticaTasks} from "../services/state-service.js";
 import {AuthenticatedRequest} from "../types/authenticated-request.js";
 import {authenticateToken} from "../middleware/auth.js";
-import {getStoredTaskEvents, saveTaskEvent} from "../services/habitica.js";
+import {getStoredTaskEvents, habiticaCompleteTask, habiticaUncompleteTask, habiticaUpdateTaskDifficulty, HabiticaRequestError, saveTaskEvent} from "../services/habitica.js";
 
 export const statsRouter = Router();
 
@@ -75,6 +75,67 @@ statsRouter.get("/tasks", authenticateToken, async (req, res) => {
             error: "Internal error",
             message: e?.message ?? String(e)
         });
+    }
+});
+
+statsRouter.post("/tasks/:taskId/complete", authenticateToken, async (req, res) => {
+    const userId = (req as AuthenticatedRequest).user?.userId;
+    if (!userId) return res.status(401).json({ error: "Unauthorized: Missing user ID" });
+
+    const parsed = z.string().uuid().safeParse(req.params.taskId);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid task ID" });
+
+    try {
+        const result = await habiticaCompleteTask(userId, parsed.data);
+        return res.json(result);
+    } catch (error) {
+        if (error instanceof HabiticaRequestError) {
+            return res.status(error.status).json({ error: error.message });
+        }
+        console.error("Error completing Habitica task:", error);
+        return res.status(502).json({ error: "Nie udało się ukończyć zadania w Habitica." });
+    }
+});
+
+statsRouter.post("/tasks/:taskId/uncomplete", authenticateToken, async (req, res) => {
+    const userId = (req as AuthenticatedRequest).user?.userId;
+    if (!userId) return res.status(401).json({ error: "Unauthorized: Missing user ID" });
+
+    const parsed = z.string().uuid().safeParse(req.params.taskId);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid task ID" });
+
+    try {
+        const result = await habiticaUncompleteTask(userId, parsed.data);
+        return res.json(result);
+    } catch (error) {
+        if (error instanceof HabiticaRequestError) {
+            return res.status(error.status).json({ error: error.message });
+        }
+        console.error("Error uncompleting Habitica task:", error);
+        return res.status(502).json({ error: "Nie udało się cofnąć ukończenia zadania w Habitica." });
+    }
+});
+
+const taskDifficultySchema = z.object({
+    priority: z.union([z.literal(0.1), z.literal(1), z.literal(1.5), z.literal(2)]),
+}).strict();
+
+statsRouter.put("/tasks/:taskId/difficulty", authenticateToken, async (req, res) => {
+    const userId = (req as AuthenticatedRequest).user?.userId;
+    if (!userId) return res.status(401).json({ error: "Unauthorized: Missing user ID" });
+    const taskId = z.string().uuid().safeParse(req.params.taskId);
+    const body = taskDifficultySchema.safeParse(req.body);
+    if (!taskId.success || !body.success) {
+        return res.status(400).json({ error: "Invalid task ID or difficulty" });
+    }
+    try {
+        return res.json(await habiticaUpdateTaskDifficulty(userId, taskId.data, body.data.priority));
+    } catch (error) {
+        if (error instanceof HabiticaRequestError) {
+            return res.status(error.status).json({ error: error.message });
+        }
+        console.error("Error updating Habitica task difficulty:", error);
+        return res.status(502).json({ error: "Nie udało się zmienić trudności zadania w Habitica." });
     }
 });
 

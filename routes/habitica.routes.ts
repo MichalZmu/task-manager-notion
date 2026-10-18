@@ -1,11 +1,14 @@
+import { collectCompletion } from '../services/task-operation.js';
+import { historyRouter } from './history.routes.js';
 import {Router} from "express";
 import {z} from "zod";
 import {getDailyStats, getHabiticaTasks} from "../services/state-service.js";
 import {AuthenticatedRequest} from "../types/authenticated-request.js";
 import {authenticateToken} from "../middleware/auth.js";
-import {getStoredTaskEvents, habiticaCompleteTask, habiticaUncompleteTask, habiticaUpdateTaskDifficulty, HabiticaRequestError, saveTaskEvent} from "../services/habitica.js";
+import {habiticaCompleteTask, habiticaUncompleteTask, habiticaUpdateTaskDifficulty, HabiticaRequestError} from "../services/habitica.js";
 
 export const statsRouter = Router();
+statsRouter.use(historyRouter);
 
 const dailyQuerySchema = z.object({
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -17,9 +20,6 @@ statsRouter.get("/daily", authenticateToken, async (req, res) => {
     const parsed = dailyQuerySchema.safeParse(req.query);
     if (!parsed.success) return res.status(400).json({error: "Bad query", details: parsed.error.flatten()});
     const authReq = req as AuthenticatedRequest;
-    console.log('user', authReq.user);
-    console.log('parsed', parsed);
-    // console.log('req', req);
 
     const userId = authReq.user?.userId;
 
@@ -86,13 +86,15 @@ statsRouter.post("/tasks/:taskId/complete", authenticateToken, async (req, res) 
     if (!parsed.success) return res.status(400).json({ error: "Invalid task ID" });
 
     try {
-        const result = await habiticaCompleteTask(userId, parsed.data);
+        const op = z.object({ operationId: z.string().uuid() }).strict().safeParse(req.body);
+        if (!op.success) return res.status(400).json({ error: 'Wymagany identyfikator operacji.' });
+        const result = await collectCompletion(userId, parsed.data, true, op.data.operationId);
         return res.json(result);
     } catch (error) {
         if (error instanceof HabiticaRequestError) {
             return res.status(error.status).json({ error: error.message });
         }
-        console.error("Error completing Habitica task:", error);
+        console.error("Habitica completion failed");
         return res.status(502).json({ error: "Nie udało się ukończyć zadania w Habitica." });
     }
 });
@@ -105,13 +107,15 @@ statsRouter.post("/tasks/:taskId/uncomplete", authenticateToken, async (req, res
     if (!parsed.success) return res.status(400).json({ error: "Invalid task ID" });
 
     try {
-        const result = await habiticaUncompleteTask(userId, parsed.data);
+        const op = z.object({ operationId: z.string().uuid() }).strict().safeParse(req.body);
+        if (!op.success) return res.status(400).json({ error: 'Wymagany identyfikator operacji.' });
+        const result = await collectCompletion(userId, parsed.data, false, op.data.operationId);
         return res.json(result);
     } catch (error) {
         if (error instanceof HabiticaRequestError) {
             return res.status(error.status).json({ error: error.message });
         }
-        console.error("Error uncompleting Habitica task:", error);
+        console.error("Habitica undo failed");
         return res.status(502).json({ error: "Nie udało się cofnąć ukończenia zadania w Habitica." });
     }
 });
@@ -146,67 +150,6 @@ const tasksQuerySchema = z.object({
     status: z.enum(["active", "completed"]).optional()
 });
 
-const habiticaWebhookSchema = z.object({
-    type: z.string(),
-    direction: z.string().optional(),
-    task: z.object({
-        id: z.string(),
-        text: z.string(),
-        type: z.string(),
-        value: z.number().optional()
-    }),
-    user: z.object({
-        _id: z.string() // ID użytkownika w Habitica
-    })
-});
-
-statsRouter.post("/webhook", async (req, res) => {
-    const parsed = habiticaWebhookSchema.safeParse(req.body);
-
-    if (!parsed.success) {
-        console.error("Nieprawidłowy payload webhooka", parsed.error);
-        return res.status(200).send("OK");
-    }
-
-    const { type, direction, task, user } = parsed.data;
-
-    if (user._id !== process.env.HABITICA_USER_ID) {
-        return res.status(200).send("Ignored");
-    }
-
-    if (type === 'scored') {
-        try {
-            // Przekazujemy direction, aby serwis wiedział czy dodać czy odjąć punkt w statystykach
-            await saveTaskEvent({
-                habiticaId: task.id,
-                text: task.text,
-                type: task.type,
-                direction: direction ?? '', // 'up' lub 'down'
-                timestamp: new Date()
-            });
-
-            console.log(`Przetworzono zadanie [${direction}]: ${task.text}`);
-        } catch (e) {
-            console.error("Błąd zapisu do bazy danych:", e);
-        }
-    }
-
-    res.status(200).json({ status: "success" });
-});
-
-statsRouter.get("/history", async (req, res) => {
-    try {
-        const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
-        const type = req.query.type as 'daily' | 'todo' | 'habit' | undefined;
-
-        const events = await getStoredTaskEvents({ limit, type });
-
-        res.status(200).json({
-            count: events.length,
-            data: events
-        });
-    } catch (error) {
-        console.error("Błąd pobierania historii webhooków:", error);
-        res.status(500).json({ error: "Nie udało się pobrać historii" });
-    }
-});
+// Habitica supplies neither a delivery ID nor a signed scoring timestamp.
+// Only authenticated app operations are collected; never trust a public payload.
+statsRouter.post('/webhook', (_req, res) => res.status(410).json({ error: 'Historia obejmuje wyłącznie operacje z aplikacji. Webhook wyłączony.' }));

@@ -1,3 +1,4 @@
+import { User } from '../models/User.js';
 import assert from 'node:assert/strict';
 import { test, TestContext } from 'node:test';
 import express from 'express';
@@ -200,6 +201,7 @@ test('statistics query validation rejects invalid dates, task keys, page sizes a
 });
 
 test('authenticated routes enforce auth, validate queries, return empty reports and propagate read failures', async t => {
+    t.mock.method(User, 'exists', async () => ({ _id: '000000000000000000000001' }) as any);
     repository(t, []);
     const app = express();
     app.use('/api/focus', focusRouter);
@@ -208,7 +210,7 @@ test('authenticated routes enforce auth, validate queries, return empty reports 
     t.after(() => new Promise<void>(resolve => server.close(() => resolve())));
     const address = server.address() as { port: number };
     const base = `http://127.0.0.1:${address.port}/api/focus`;
-    const headers = { Authorization: `Bearer ${jwt.sign({ userId: 'owner' }, process.env.JWT_SECRET!)}` };
+    const headers = { Authorization: `Bearer ${jwt.sign({ userId: '000000000000000000000001' }, process.env.JWT_SECRET!)}` };
     assert.equal((await fetch(`${base}/week`)).status, 401);
     assert.equal((await fetch(`${base}/week?date=2026-02-30`, { headers })).status, 400);
     assert.equal((await fetch(`${base}/task?taskType=todo&taskId=bad`, { headers })).status, 400);

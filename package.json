@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "tsx watch server.ts",
     "start": "node dist/server.js",
-    "main": "dist/server.js"
+    "main": "dist/server.js",
+    "test": "node --import tsx --test services/*.test.ts routes/*.test.ts",
+    "check": "tsc --noEmit",
+    "test:integration": "node --import tsx --test services/audit-database.integration.ts"
   },
   "dependencies": {
     "@notionhq/client": "^2.3.0",
@@ -24,6 +27,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/mongoose": "^5.11.96",
     "@types/node": "^25.0.2",
+    "mongodb-memory-server": "^11.3.0",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3"
   }

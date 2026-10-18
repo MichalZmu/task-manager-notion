@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test, beforeEach, afterEach, mock } from 'node:test';
 import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
 import { FocusSession } from '../models/FocusSession.js';
@@ -10,6 +10,8 @@ process.env.NOTION_DATABASE_ID ??= 'unused';
 process.env.MONGO_URI ??= 'mongodb://127.0.0.1:27017/productivity-unit-tests';
 const userRouter = (await import('./user.routes.js')).default;
 const { focusRouter } = await import('./focus.routes.js');
+beforeEach(() => { mock.method(User, 'exists', async () => ({ _id: '000000000000000000000001' }) as any); });
+afterEach(() => mock.restoreAll());
 const owner = '000000000000000000000001';
 
 // Exercise the actual Express middleware/handlers without opening a listening socket.

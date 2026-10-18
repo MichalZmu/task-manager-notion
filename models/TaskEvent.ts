@@ -1,34 +1,30 @@
-import mongoose, { Schema, Document, Model } from 'mongoose';
+import mongoose, { Schema } from 'mongoose';
 
-export interface ITaskEvent extends Document {
+export interface SaveTaskParams {
+    owner: string;
+    operationId: string;
+    habiticaUserId: string;
     habiticaId: string;
     text: string;
     type: 'daily' | 'todo' | 'habit';
-    value: number;
     direction: 'up' | 'down';
-    createdAt: Date;
-}
-
-export interface SaveTaskParams {
-    habiticaId: string;
-    text: string;
-    type: string;
-    direction: string;
-    timestamp: Date,
+    timestamp: Date;
     value?: number;
 }
-
-const TaskEventSchema = new Schema<ITaskEvent>({
+const schema = new Schema({
+    owner: { type: Schema.Types.ObjectId, required: true, ref: 'User' },
+    operationId: { type: String, required: true },
+    habiticaUserId: { type: String, required: true },
     habiticaId: { type: String, required: true },
     text: { type: String, required: true },
-    type: { type: String, required: true },
-    direction: { type: String, required: true },
+    type: { type: String, enum: ['daily', 'todo', 'habit'], required: true },
+    direction: { type: String, enum: ['up', 'down'], required: true },
     value: { type: Number, default: 0 },
-    createdAt: { type: Date, default: Date.now }
+    source: { type: String, default: 'app', enum: ['app', 'legacy'] },
+    createdAt: { type: Date, required: true },
+    receivedAt: { type: Date, default: Date.now },
 });
-
-TaskEventSchema.index({ createdAt: 1 });
-
-const TaskEvent: Model<ITaskEvent> = mongoose.models.TaskEvent || mongoose.model<ITaskEvent>('TaskEvent', TaskEventSchema);
-
+schema.index({ owner: 1, createdAt: -1, _id: -1 });
+schema.index({ owner: 1, operationId: 1 }, { unique: true, partialFilterExpression: { operationId: { $type: 'string' } } });
+const TaskEvent = mongoose.models.TaskEvent || mongoose.model('TaskEvent', schema);
 export default TaskEvent;

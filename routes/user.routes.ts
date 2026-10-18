@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { updateHabiticaSettings } from "../controllers/user.controller.js";
+import { updateHabiticaSettings, getHabiticaSettings } from "../controllers/user.controller.js";
 import { authenticateToken } from "../middleware/auth.js";
 import { User } from '../models/User.js';
 import { AuthenticatedRequest } from '../types/authenticated-request.js';
@@ -7,6 +7,7 @@ import { defaultGoals, defaultPreferences, goalsSchema, preferencesSchema, prefe
 
 const router = Router();
 
+router.get("/habitica", authenticateToken, getHabiticaSettings);
 router.put("/habitica", authenticateToken, updateHabiticaSettings);
 
 for (const resource of ['goals', 'habitica-preferences'] as const) {

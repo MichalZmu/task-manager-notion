@@ -3,6 +3,9 @@ import { Schema, model, Document } from 'mongoose';
 // Definiujemy interfejs, aby TS wiedział co ma obiekt User
 interface IUser extends Document {
     email: string;
+    sessionVersion?: number;
+    resetTokenHash?: string;
+    resetExpiresAt?: Date;
     password: string;
     habiticaApiKey?: string;
     habiticaUserId?: string;
@@ -16,6 +19,9 @@ interface IUser extends Document {
 }
 
 const userSchema = new Schema<IUser>({
+    sessionVersion: { type: Number, default: 0 },
+    resetTokenHash: { type: String, select: false },
+    resetExpiresAt: { type: Date, select: false },
     email: { type: String, required: true, unique: true },
     password: { type: String, required: true },
     habiticaApiKey: { type: String },
@@ -33,5 +39,7 @@ const userSchema = new Schema<IUser>({
         pomodoro: { workMinutes: Number, breakMinutes: Number },
     },
 });
+
+userSchema.index({ habiticaUserId: 1 }, { unique: true, partialFilterExpression: { habiticaUserId: { $type: 'string' } } });
 
 export const User = model<IUser>('User', userSchema);

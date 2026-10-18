@@ -1,6 +1,6 @@
 import {User} from "../models/User.js";
-import TaskEvent, {ITaskEvent, SaveTaskParams} from "../models/TaskEvent.js";
-import connectDB from "../utils/db.js";
+import TaskEvent, {SaveTaskParams} from "../models/TaskEvent.js";
+
 
 export interface HabiticaTask {
     id: string;
@@ -86,7 +86,7 @@ async function habiticaRequest<T>(
     body?: unknown,
 ): Promise<T> {
     const response = await fetch(`${HABITICA_BASE}${path}`, {
-        headers, method, ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        headers, method, signal: AbortSignal.timeout(10000), ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     if (!response.ok) {
         const status = [400, 401, 403, 404, 409, 429].includes(response.status) ? response.status : 502;
@@ -164,7 +164,13 @@ function assertCompletionAllowed(task: HabiticaTask, taskId: string, habiticaUse
     }
 }
 
-async function updateTaskCompletion(userId: string, taskId: string, completed: boolean): Promise<{ id: string; completed: boolean }> {
+interface ConfirmedChange { task: HabiticaTask; habiticaUserId: string; timestamp: Date }
+export async function habiticaApplyCompletion(userId: string, taskId: string, completed: boolean) {
+    let change: ConfirmedChange | null = null;
+    const result = await updateTaskCompletion(userId, taskId, completed, value => { change = value; });
+    return { result, change: change as ConfirmedChange | null };
+}
+async function updateTaskCompletion(userId: string, taskId: string, completed: boolean, onChange?: (value: ConfirmedChange) => void): Promise<{ id: string; completed: boolean }> {
     const headers = await getHabiticaHeaders(userId);
     const path = `/tasks/${encodeURIComponent(taskId)}`;
     const task = await habiticaRequest<HabiticaTask>(headers, path);
@@ -181,6 +187,7 @@ async function updateTaskCompletion(userId: string, taskId: string, completed: b
         if (confirmed.type !== task.type || confirmed.completed !== completed) {
             throw new HabiticaRequestError("Habitica nie potwierdziła zmiany ukończenia. Odśwież listę lub spróbuj ponownie.", 409);
         }
+        onChange?.({ task: confirmed, habiticaUserId: headers['x-api-user'], timestamp: new Date() });
         return { id: confirmed.id, completed: confirmed.completed };
     }
     return { id: task.id, completed: task.completed };
@@ -204,39 +211,8 @@ export async function habiticaUpdateTaskDifficulty(userId: string, taskId: strin
     return { id: updated.id, priority: updated.priority };
 }
 
-export const saveTaskEvent = async (data: SaveTaskParams): Promise<ITaskEvent> => {
-    await connectDB();
-
-    const event = new TaskEvent({
-        habiticaId: data.habiticaId,
-        text: data.text,
-        type: data.type,
-        direction: data.direction,
-        value: data.value || 0
-    });
-
-    return await event.save();
+export const saveTaskEvent = async (data: SaveTaskParams) => {
+    return TaskEvent.findOneAndUpdate({ owner: data.owner, operationId: data.operationId }, {
+        $setOnInsert: { ...data, createdAt: data.timestamp, source: 'app' },
+    }, { upsert: true, new: true, runValidators: true });
 };
-
-interface GetHistoryOptions {
-    limit?: number;
-    type?: 'daily' | 'todo' | 'habit';
-}
-
-export async function getStoredTaskEvents(options: GetHistoryOptions = {}): Promise<ITaskEvent[]> {
-    const limit = options.limit || 50;
-    const query: any = {};
-
-    if (options.type) {
-        query.type = options.type;
-    }
-
-    const events = await TaskEvent.find(query)
-        .sort({ createdAt: -1 }) // Sortujemy malejąco (najnowsze na górze)
-        .limit(limit)
-        .lean(); // .lean() zwraca czyste obiekty JS zamiast ciężkich instancji Mongoose (szybciej)
-
-    // Rzutowanie na any/ITaskEvent[] jest bezpieczne po lean(),
-    // choć lean zmienia typ _id na object/string zależnie od konfigu.
-    return events as unknown as ITaskEvent[];
-}

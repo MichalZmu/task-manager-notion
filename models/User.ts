@@ -6,13 +6,32 @@ interface IUser extends Document {
     password: string;
     habiticaApiKey?: string;
     habiticaUserId?: string;
+    goals?: { dailyTarget: number | null; todoTarget: number | null; focusMinutesTarget: number | null; consistencyDaysTarget: number | null };
+    habiticaPreferences?: {
+        pinnedTaskIds?: string[];
+        todos?: { status?: string; due?: boolean; tagId?: string | null; sort?: string };
+        dailys?: { status?: string; due?: boolean; tagId?: string | null };
+        pomodoro?: { workMinutes?: number; breakMinutes?: number };
+    };
 }
 
 const userSchema = new Schema<IUser>({
     email: { type: String, required: true, unique: true },
     password: { type: String, required: true },
     habiticaApiKey: { type: String },
-    habiticaUserId: { type: String }
+    habiticaUserId: { type: String },
+    goals: {
+        dailyTarget: { type: Number, default: null },
+        todoTarget: { type: Number, default: null },
+        focusMinutesTarget: { type: Number, default: null },
+        consistencyDaysTarget: { type: Number, default: null },
+    },
+    habiticaPreferences: {
+        pinnedTaskIds: { type: [String], default: undefined },
+        todos: { status: String, due: Boolean, tagId: String, sort: String },
+        dailys: { status: String, due: Boolean, tagId: String },
+        pomodoro: { workMinutes: Number, breakMinutes: Number },
+    },
 });
 
 export const User = model<IUser>('User', userSchema);

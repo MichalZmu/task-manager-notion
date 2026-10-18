@@ -22,7 +22,7 @@ export const login = async (req: Request, res: Response) => {
         return res.status(401).json({ error: "Invalid email or password" });
     }
 
-    const token = jwt.sign({ email: user.email, userId: user.id }, JWT_SECRET, { expiresIn: "1d" });
+    const token = jwt.sign({ email: user.email, userId: String(user._id) }, JWT_SECRET, { expiresIn: "1d" });
 
     res.cookie("token", token, {
         httpOnly: true,
@@ -30,7 +30,7 @@ export const login = async (req: Request, res: Response) => {
         sameSite: "strict",
     });
 
-    return res.status(200).json({ message: "Login successful", token });
+    return res.status(200).json({ message: "Login successful", token, user: { id: String(user._id), email: user.email, name: user.email } });
 };
 
 export const register = async (req: Request, res: Response) => {
@@ -55,7 +55,7 @@ export const register = async (req: Request, res: Response) => {
 
         await newUser.save();
 
-        const token = jwt.sign({ email: newUser.email }, JWT_SECRET, { expiresIn: "1h" });
+        const token = jwt.sign({ email: newUser.email, userId: String(newUser._id) }, JWT_SECRET, { expiresIn: "1d" });
 
         res.cookie("token", token, {
             httpOnly: true,
@@ -63,7 +63,7 @@ export const register = async (req: Request, res: Response) => {
             sameSite: "strict",
         });
 
-        return res.status(201).json({ message: "User registered successfully", token });
+        return res.status(201).json({ message: "User registered successfully", token, user: { id: String(newUser._id), email: newUser.email, name: newUser.email } });
 
     } catch (error) {
         console.error("Registration error:", error);

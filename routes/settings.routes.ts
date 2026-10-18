@@ -1,5 +1,5 @@
 import { Router } from "express";
-import {authenticateToken} from "../api/index.js";
+import {authenticateToken} from "../middleware/auth.js";
 import {User} from "../models/User.js";
 import {encrypt} from "../utils/crypto.js";
 import { Request, Response } from 'express';

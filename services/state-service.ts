@@ -59,6 +59,7 @@ export async function getHabiticaTasks(opts: GetTasksOptions) {
         completed: t.completed,
         tags: t.tags ?? [],
         tagNames: (t.tags ?? []).map(id => tagNames.get(id)).filter((name): name is string => !!name),
+        tagLabels: (t.tags ?? []).filter(id => tagNames.has(id)).map(id => ({ id, name: tagNames.get(id)! })),
         isDue: t.isDue,
         unsupportedGroupTask: isUnsupportedGroupDaily(t),
         createdAt: t.createdAt,

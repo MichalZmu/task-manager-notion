@@ -103,6 +103,19 @@ export async function habiticaGetTags(userId: string): Promise<HabiticaTag[]> {
     return habiticaRequest<HabiticaTag[]>(await getHabiticaHeaders(userId), "/tags");
 }
 
+export async function getFocusTask(userId: string, taskId: string, type: 'todo' | 'daily') {
+    const headers = await getHabiticaHeaders(userId);
+    const task = await habiticaRequest<HabiticaTask>(headers, `/tasks/${encodeURIComponent(taskId)}`);
+    if (task.id !== taskId || task.type !== type || task.completed ||
+        (task.userId && task.userId !== headers['x-api-user'])) {
+        throw new HabiticaRequestError('Zadanie jest niedostępne lub już wykonane. Odśwież listę.', 409);
+    }
+    if (type === 'daily' && (task.isDue !== true || isUnsupportedGroupDaily(task))) {
+        throw new HabiticaRequestError('Skupienie jest dostępne tylko dla własnego Daily potwierdzonego na dziś.', 409);
+    }
+    return task;
+}
+
 export function habiticaCompleteTask(userId: string, taskId: string) {
     return setTaskCompletion(userId, taskId, true);
 }

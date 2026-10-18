@@ -9,6 +9,14 @@ export interface HabiticaTask {
     type: string;
     tags?: string[];
     isDue?: boolean;
+    userId?: string;
+    group?: {
+        id?: string;
+        taskId?: string;
+        assignedUsers?: string[];
+        assignedUsersDetail?: Record<string, unknown>;
+        approval?: { required?: boolean; requested?: boolean };
+    };
 
     notes?: string;
     createdAt?: string;
@@ -96,33 +104,58 @@ export async function habiticaGetTags(userId: string): Promise<HabiticaTag[]> {
 }
 
 export function habiticaCompleteTask(userId: string, taskId: string) {
-    return setTodoCompletion(userId, taskId, true);
+    return setTaskCompletion(userId, taskId, true);
 }
 
 export function habiticaUncompleteTask(userId: string, taskId: string) {
-    return setTodoCompletion(userId, taskId, false);
+    return setTaskCompletion(userId, taskId, false);
 }
 
-function setTodoCompletion(userId: string, taskId: string, completed: boolean): Promise<{ id: string; completed: boolean }> {
+export function isUnsupportedGroupDaily(task: HabiticaTask): boolean {
+    const group = task.group;
+    return task.type === "daily" && !!(group?.id || group?.taskId || group?.assignedUsers?.length ||
+        Object.keys(group?.assignedUsersDetail ?? {}).length || group?.approval?.required || group?.approval?.requested);
+}
+
+function setTaskCompletion(userId: string, taskId: string, completed: boolean): Promise<{ id: string; completed: boolean }> {
     const key = JSON.stringify([userId, taskId]);
     const pending = pendingCompletions.get(key);
     if (pending) {
         if (pending.completed === completed) return pending.request;
-        return pending.request.then(() => setTodoCompletion(userId, taskId, completed));
+        const next = () => setTaskCompletion(userId, taskId, completed);
+        return pending.request.then(next, next);
     }
 
-    const request = updateTodoCompletion(userId, taskId, completed).finally(() => pendingCompletions.delete(key));
+    const request = updateTaskCompletion(userId, taskId, completed).finally(() => pendingCompletions.delete(key));
     pendingCompletions.set(key, { completed, request });
     return request;
 }
 
-async function updateTodoCompletion(userId: string, taskId: string, completed: boolean): Promise<{ id: string; completed: boolean }> {
+function assertCompletionAllowed(task: HabiticaTask, taskId: string, habiticaUserId: string) {
+    if (task.id !== taskId || typeof task.completed !== "boolean") {
+        throw new HabiticaRequestError("Habitica nie potwierdziła stanu zadania.", 502);
+    }
+    if (task.type !== "todo" && task.type !== "daily") {
+        throw new HabiticaRequestError("Można zmieniać ukończenie tylko zadań To Do i Daily.", 400);
+    }
+    if (task.type === "daily") {
+        if (isUnsupportedGroupDaily(task)) {
+            throw new HabiticaRequestError("Zadanie grupowe Daily obsłuż bezpośrednio w Habitica.", 409);
+        }
+        if (task.userId && task.userId !== habiticaUserId) {
+            throw new HabiticaRequestError("To zadanie Daily należy do innego użytkownika.", 403);
+        }
+        if (task.isDue !== true) {
+            throw new HabiticaRequestError("Habitica nie potwierdziła, że to Daily przypada na bieżący dzień.", 409);
+        }
+    }
+}
+
+async function updateTaskCompletion(userId: string, taskId: string, completed: boolean): Promise<{ id: string; completed: boolean }> {
     const headers = await getHabiticaHeaders(userId);
     const path = `/tasks/${encodeURIComponent(taskId)}`;
     const task = await habiticaRequest<HabiticaTask>(headers, path);
-    if (task.type !== "todo") {
-        throw new HabiticaRequestError("Ten widok pozwala zmieniać ukończenie tylko zadań To Do.", 400);
-    }
+    assertCompletionAllowed(task, taskId, headers["x-api-user"]);
     // Ponowienie po utracie odpowiedzi nie powinno ponownie naliczać ani odejmować nagrody.
     if (task.completed !== completed) {
         const direction = completed ? "up" : "down";
@@ -130,8 +163,14 @@ async function updateTodoCompletion(userId: string, taskId: string, completed: b
         if (result.requiresApproval) {
             throw new HabiticaRequestError("Zadanie oczekuje na zatwierdzenie w Habitica.", 409);
         }
+        const confirmed = await habiticaRequest<HabiticaTask>(headers, path);
+        assertCompletionAllowed(confirmed, taskId, headers["x-api-user"]);
+        if (confirmed.type !== task.type || confirmed.completed !== completed) {
+            throw new HabiticaRequestError("Habitica nie potwierdziła zmiany ukończenia. Odśwież listę lub spróbuj ponownie.", 409);
+        }
+        return { id: confirmed.id, completed: confirmed.completed };
     }
-    return { id: task.id, completed };
+    return { id: task.id, completed: task.completed };
 }
 
 export async function habiticaUpdateTaskDifficulty(userId: string, taskId: string, priority: number): Promise<{ id: string; priority: number }> {

@@ -1,4 +1,4 @@
-import {habiticaGetTags, habiticaGetTasks, HabiticaTaskType} from "./habitica.js";
+import {habiticaGetTags, habiticaGetTasks, HabiticaTaskType, isUnsupportedGroupDaily} from "./habitica.js";
 
 interface GetTasksOptions {
     userId: string;
@@ -12,7 +12,7 @@ export async function getDailyStats(opts: { date: string; timezone: string; incl
         habiticaGetTasks(opts.userId, "todos"),
     ]);
 
-    const dueDailies = dailies.filter(t => t.isDue !== false); // uproszczenie: “na dziś”
+    const dueDailies = dailies.filter(t => t.isDue === true);
     const dailyDone = dueDailies.filter(t => t.completed).length;
     const dailyTotal = dueDailies.length;
 
@@ -60,6 +60,7 @@ export async function getHabiticaTasks(opts: GetTasksOptions) {
         tags: t.tags ?? [],
         tagNames: (t.tags ?? []).map(id => tagNames.get(id)).filter((name): name is string => !!name),
         isDue: t.isDue,
+        unsupportedGroupTask: isUnsupportedGroupDaily(t),
         createdAt: t.createdAt,
         date: t.date,
         value: t.value,

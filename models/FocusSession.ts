@@ -31,5 +31,7 @@ focusSessionSchema.index({ owner: 1 }, {
 });
 focusSessionSchema.index({ owner: 1, startOperationId: 1 }, { unique: true });
 focusSessionSchema.index({ owner: 1, state: 1, phase: 1, endedAt: -1 });
+// Task totals and keyset history use equality on these fields, then this stable ordering.
+focusSessionSchema.index({ owner: 1, taskType: 1, taskId: 1, phase: 1, state: 1, endedAt: -1, _id: -1 });
 
 export const FocusSession = model('FocusSession', focusSessionSchema);

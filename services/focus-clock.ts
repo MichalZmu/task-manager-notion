@@ -55,3 +55,20 @@ export function millisecondsInRange(segments: FocusPhase['segments'], start: Dat
     return segments.reduce((sum, segment) => sum + Math.max(0,
         Math.min(end.getTime(), segment.end.getTime()) - Math.max(start.getTime(), segment.start.getTime())), 0);
 }
+
+export function addCalendarDays(day: string, count: number) {
+    const date = new Date(`${day}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + count);
+    return date.toISOString().slice(0, 10);
+}
+
+export function focusWeek(day: string) {
+    const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+    const weekStart = addCalendarDays(day, -((weekday + 6) % 7));
+    const weekEnd = addCalendarDays(weekStart, 7);
+    const dates = Array.from({ length: 7 }, (_, i) => addCalendarDays(weekStart, i));
+    return {
+        weekStart, weekEnd, timezone: 'Europe/Warsaw', dates,
+        start: dayBounds(weekStart)[0], end: dayBounds(weekEnd)[0],
+    };
+}

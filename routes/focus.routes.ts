@@ -5,6 +5,8 @@ import { AuthenticatedRequest } from '../types/authenticated-request.js';
 import { changeFocus, FocusConflict, FocusNotFound, focusState, focusSummary, startFocus } from '../services/focus-service.js';
 import { HabiticaRequestError } from '../services/habitica.js';
 import { warsawDay } from '../services/focus-clock.js';
+import { focusTaskStatistics, focusWeekSummary } from '../services/focus-statistics.js';
+import { focusDateSchema, taskStatisticsSchema } from '../services/focus-statistics-contract.js';
 
 export const focusRouter = Router();
 focusRouter.use(authenticateToken);
@@ -39,5 +41,9 @@ focusRouter.get('/summary', endpoint((owner, req) => {
     }).parse(req.query.date ?? warsawDay(new Date()));
     return focusSummary(owner, day);
 }));
+focusRouter.get('/week', endpoint((owner, req) => focusWeekSummary(owner,
+    focusDateSchema.parse(req.query.date ?? warsawDay(new Date())))));
+focusRouter.get('/task', endpoint((owner, req) => focusTaskStatistics(owner,
+    taskStatisticsSchema.parse(req.query), focusDateSchema.parse(req.query.date ?? warsawDay(new Date())))));
 focusRouter.post('/:id/action', endpoint((owner, req) => changeFocus(owner,
     z.string().regex(/^[a-f\d]{24}$/i).parse(req.params.id), actionSchema.parse(req.body))));

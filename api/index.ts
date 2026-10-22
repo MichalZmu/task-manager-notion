@@ -13,14 +13,13 @@ dotenv.config();
 
 const app = express();
 
-const ALLOWED_ORIGIN =
-    process.env.NODE_ENV === 'production'
-        ? ["http://localhost:3000", "http://localhost:4200"]
-        : '*';
+const allowedOrigins = (process.env.FRONTEND_ORIGINS ??
+    'http://localhost,http://localhost:4200,https://task-manager-notion-frontend.vercel.app')
+    .split(',').map(origin => origin.trim()).filter(Boolean);
 
 const corsOptions: cors.CorsOptions = {
-  origin: '*',
-  methods: ["GET", "POST", "PUT", "DELETE"],
+  origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin)),
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
 };
 

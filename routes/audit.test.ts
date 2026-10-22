@@ -106,7 +106,7 @@ test('unconfigured reset is explicit and configured requests never disclose acco
     const sent: any[] = [];
     const router = createPasswordRouter({ origin: 'https://app.example.test', send: async mail => { sent.push(mail); } });
     const absent = await invoke(router, 'post', '/forgot-password', { body: { email: 'a@example.test' } });
-    find.mock.mockImplementation(async () => ({ _id: A }) as any);
+    find.mock.mockImplementation(async () => ({ _id: A, password: 'existing-password-hash' }) as any);
     let update: any;
     t.mock.method(User, 'updateOne', async (_q: any, value: any) => { update = value; return {} as any; });
     const exists = await invoke(router, 'post', '/forgot-password', { body: { email: 'a@example.test' } });

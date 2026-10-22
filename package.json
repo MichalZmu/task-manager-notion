@@ -9,7 +9,8 @@
     "main": "dist/server.js",
     "test": "node --import tsx --test services/*.test.ts routes/*.test.ts",
     "check": "tsc --noEmit",
-    "test:integration": "node --import tsx --test services/audit-database.integration.ts"
+    "test:integration": "node --import tsx --test services/*.integration.ts",
+    "google:indexes": "tsx scripts/prepare-google-indexes.ts"
   },
   "dependencies": {
     "@notionhq/client": "^2.3.0",
@@ -17,6 +18,7 @@
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
     "express": "^4.22.1",
+    "google-auth-library": "^11.3.1",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.1.2",
     "zod": "^4.2.1"

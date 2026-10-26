@@ -1,4 +1,5 @@
 import { Schema, model, Document } from 'mongoose';
+import { StatisticsLayout, statisticsTileIds } from '../services/statistics-layout.js';
 
 // Definiujemy interfejs, aby TS wiedział co ma obiekt User
 interface IUser extends Document {
@@ -13,6 +14,7 @@ interface IUser extends Document {
     habiticaApiKey?: string;
     habiticaUserId?: string;
     goals?: { dailyTarget: number | null; todoTarget: number | null; focusMinutesTarget: number | null; consistencyDaysTarget: number | null };
+    statisticsLayout?: StatisticsLayout;
     habiticaPreferences?: {
         pinnedTaskIds?: string[];
         todos?: { status?: string; due?: boolean; tagId?: string | null; sort?: string };
@@ -37,6 +39,16 @@ const userSchema = new Schema<IUser>({
         todoTarget: { type: Number, default: null },
         focusMinutesTarget: { type: Number, default: null },
         consistencyDaysTarget: { type: Number, default: null },
+    },
+    statisticsLayout: {
+        type: new Schema({
+            version: { type: Number, enum: [1], required: true },
+            tiles: { type: [new Schema({
+                id: { type: String, enum: statisticsTileIds, required: true },
+                visible: { type: Boolean, required: true },
+            }, { _id: false })], default: undefined },
+        }, { _id: false }),
+        default: undefined,
     },
     habiticaPreferences: {
         pinnedTaskIds: { type: [String], default: undefined },

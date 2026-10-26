@@ -5,6 +5,8 @@ import { User } from '../models/User.js';
 import { AuthenticatedRequest } from '../types/authenticated-request.js';
 import { defaultGoals, defaultPreferences, goalsSchema, preferencesSchema, preferenceUpdates } from '../services/productivity-contract.js';
 
+import { statisticsLayoutSchema, normalizeStatisticsLayout } from '../services/statistics-layout.js';
+
 const router = Router();
 
 router.get("/habitica", authenticateToken, getHabiticaSettings);
@@ -45,6 +47,25 @@ for (const resource of ['goals', 'habitica-preferences'] as const) {
             }
         });
     }
+}
+
+for (const method of ['get', 'put'] as const) {
+    router[method]('/statistics-layout', authenticateToken, async (req, res) => {
+        const owner = (req as AuthenticatedRequest).user?.userId;
+        if (!owner) return res.status(401).json({ error: 'Zaloguj się ponownie.' });
+        try {
+            let user;
+            if (method === 'put') {
+                const parsed = statisticsLayoutSchema.safeParse(req.body);
+                if (!parsed.success) return res.status(400).json({ error: 'Nieprawidłowy układ statystyk.', details: parsed.error.flatten() });
+                user = await User.findByIdAndUpdate(owner, { $set: { statisticsLayout: parsed.data } }, { new: true, runValidators: true }).lean();
+            } else user = await User.findById(owner).lean();
+            if (!user) return res.status(404).json({ error: 'Nie znaleziono konta.' });
+            return res.json({ layout: normalizeStatisticsLayout(user.statisticsLayout) });
+        } catch {
+            return res.status(500).json({ error: 'Nie udało się odczytać lub zapisać układu statystyk.' });
+        }
+    });
 }
 
 export default router;

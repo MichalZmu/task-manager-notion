@@ -17,8 +17,9 @@ const password = z.string().min(1).max(72);
 const failed = () => new GoogleAuthError(400, 'Próba wygasła lub została wykorzystana. Rozpocznij ponownie.');
 const collision = () => new GoogleAuthError(409, 'Zaloguj się hasłem, a następnie połącz Google w ustawieniach konta.');
 
-export function createGoogleRouter(options: { clientId?: string; verify?: typeof verifyGoogleCredential } = {}) {
+export function createGoogleRouter(options: { clientId?: string; verify?: typeof verifyGoogleCredential; publicDocumentsEnabled?: boolean } = {}) {
     const router = Router();
+    const publicDocumentsEnabled = options.publicDocumentsEnabled ?? (process.env.PUBLIC_DOCUMENTS_ENABLED === 'true');
     const clientId = options.clientId ?? process.env.GOOGLE_CLIENT_ID ?? '';
     const verify = options.verify ?? verifyGoogleCredential;
     // Fail closed until both unique indexes are installed. This also protects old databases.
@@ -102,10 +103,11 @@ export function createGoogleRouter(options: { clientId?: string; verify?: typeof
     router.post('/google/attempt', endpoint((req, res) => begin(req, res, false)));
     router.post('/google/verify', endpoint((req, res) => verifyAttempt(req, res, false)));
     router.post('/google/complete', endpoint(async (req, res) => {
-        const body = data(proof.extend({ acceptTerms: z.literal(true) }).strict(), req.body);
+        const body = data(proof.extend({ acceptTerms: publicDocumentsEnabled ? z.literal(true) : z.boolean().optional() }).strict(), req.body);
         const attempt = await claim(req, body, 'login', 'consent', 'used');
         if (await User.findOne({ googleSub: attempt.googleSub! }) || await User.findOne(emailLookup(attempt.email!))) throw collision();
-        const user = await User.create({ email: attempt.email!, googleSub: attempt.googleSub!, googleLinkedAt: new Date(), termsAcceptedAt: new Date() });
+        const user = await User.create({ email: attempt.email!, googleSub: attempt.googleSub!, googleLinkedAt: new Date(),
+            ...(publicDocumentsEnabled && body.acceptTerms ? { termsAcceptedAt: new Date() } : {}) });
         return session(res, user, 201);
     }));
     router.get('/google/status', authenticateToken, endpoint(async (req, res) => {

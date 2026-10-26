@@ -23,7 +23,7 @@ test('Google login, consent, linking, races, replay and password-only reset on i
     const { requestReset, applyReset, tokenHash } = await import('./password-reset.js');
     const app = express(); app.use(express.json()); app.post('/login', login); app.post('/register', register);
     app.use('/off', createGoogleRouter({ clientId: '' }));
-    app.use(createGoogleRouter({ clientId: 'test-client', verify: async (credential, _aud, nonce) => {
+    app.use(createGoogleRouter({ clientId: 'test-client', publicDocumentsEnabled: true, verify: async (credential, _aud, nonce) => {
         const { validateGooglePayload } = await import('./google-identity.js');
         const [sub, email, bad] = credential.split('|');
         return validateGooglePayload({ aud: 'test-client', iss: 'https://accounts.google.com', exp: Math.floor(Date.now()/1000)+60,

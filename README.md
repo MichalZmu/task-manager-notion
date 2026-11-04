@@ -125,6 +125,8 @@ Właściciel sesji Pomodoro, wpisów dziennika, historii i ustawień pochodzi z 
 | `GET`, `PUT`    | `/api/user/habitica-preferences`                                                 | Filtry, przypięcia i długości faz Pomodoro.                       |
 | `GET`, `PUT`    | `/api/user/statistics-layout`                                                    | Układ kafelków statystyk.                                         |
 | `GET`           | `/api/habitica/tasks`, `/api/habitica/daily`                                     | Listy zadań i bieżące podsumowanie.                               |
+| `GET`           | `/api/habitica/tasks/todo-options`                                             | Tagi i dostępność pól formularza To Do.                          |
+| `POST`          | `/api/habitica/tasks`                                                          | Tworzenie osobistego To Do na połączonym koncie.                 |
 | `POST`          | `/api/habitica/tasks/:taskId/complete`, `/api/habitica/tasks/:taskId/uncomplete` | Wykonanie i cofnięcie wykonania.                                  |
 | `PUT`           | `/api/habitica/tasks/:taskId/difficulty`                                         | Zmiana trudności To Do.                                           |
 | `GET`           | `/api/habitica/history`, `/api/habitica/history/summary`                         | Historia operacji i agregacje zakresu.                            |
@@ -187,7 +189,7 @@ README opisuje bieżący kod; informacje o opublikowanych wydaniach są zapisane
 
 ## Aktualne ograniczenia
 
-- Tworzenie i usuwanie zadań oraz edycja ich treści i harmonogramów odbywają się w Habitice.
+- Aplikacja tworzy osobiste To Do w Habitice. Inne typy zadań tworzy się bezpośrednio w Habitice, gdzie dostępne są także usuwanie zadań i edycja ich treści oraz harmonogramów.
 - Reset hasła ma formularze i implementację tokenów, ale [router uwierzytelniania](routes/auth.routes.ts)
   nie przekazuje dostawcy poczty do `createPasswordRouter`. Poprawne żądanie resetu zwraca obecnie `503`.
 - Moduł Notion używa konfiguracji serwera i pozostaje wyłączony w interfejsie. Wyłączenie go

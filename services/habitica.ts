@@ -1,5 +1,6 @@
 import {User} from "../models/User.js";
 import TaskEvent, {SaveTaskParams} from "../models/TaskEvent.js";
+import type { HabiticaTodoInput } from "./habitica-todo-contract.js";
 
 
 export interface HabiticaTask {
@@ -35,6 +36,12 @@ export interface HabiticaTag {
 export class HabiticaRequestError extends Error {
     constructor(message: string, public readonly status: number) {
         super(message);
+    }
+}
+
+export class HabiticaTodoUnconfirmedError extends HabiticaRequestError {
+    constructor() {
+        super("Habitica nie potwierdziła zapisu. Sprawdź listę To Do przed ponowieniem.", 502);
     }
 }
 
@@ -101,6 +108,62 @@ async function habiticaRequest<T>(
 
 export async function habiticaGetTags(userId: string): Promise<HabiticaTag[]> {
     return habiticaRequest<HabiticaTag[]>(await getHabiticaHeaders(userId), "/tags");
+}
+
+type HabiticaHeaders = Awaited<ReturnType<typeof getHabiticaHeaders>>;
+
+async function todoPreferences(headers: HabiticaHeaders) {
+    const { preferences } = await habiticaRequest<{
+        preferences?: { automaticAllocation?: boolean; allocationMode?: string; developerMode?: boolean };
+    }>(headers, "/user?userFields=preferences.automaticAllocation,preferences.allocationMode,preferences.developerMode");
+    return {
+        canSetAttribute: preferences?.automaticAllocation === true && preferences.allocationMode === "taskbased",
+        canSetAlias: preferences?.developerMode === true,
+    };
+}
+
+export async function habiticaGetTodoOptions(userId: string) {
+    const headers = await getHabiticaHeaders(userId);
+    const [tags, preferences] = await Promise.all([
+        habiticaRequest<HabiticaTag[]>(headers, "/tags"),
+        todoPreferences(headers),
+    ]);
+    return { tags: tags.map(({ id, name }) => ({ id, name })), ...preferences };
+}
+
+export async function habiticaCreateTodo(userId: string, input: HabiticaTodoInput) {
+    const headers = await getHabiticaHeaders(userId);
+    if (input.tags?.length) {
+        const tags = await habiticaRequest<HabiticaTag[]>(headers, "/tags");
+        const ids = new Set(tags.map(tag => tag.id));
+        if (input.tags.some(id => !ids.has(id))) {
+            throw new HabiticaRequestError("Co najmniej jeden wybrany tag jest już niedostępny.", 400);
+        }
+    }
+    if (input.attribute || input.alias) {
+        const preferences = await todoPreferences(headers);
+        if ((input.attribute && !preferences.canSetAttribute) || (input.alias && !preferences.canSetAlias)) {
+            throw new HabiticaRequestError("Ustawienia konta Habitica zmieniły się. Odśwież opcje formularza.", 400);
+        }
+    }
+
+    let task: HabiticaTask;
+    try {
+        task = await habiticaRequest<HabiticaTask>(headers, "/tasks/user", "POST", { ...input, type: "todo" });
+    } catch (error) {
+        if (error instanceof HabiticaRequestError && error.status < 500) {
+            if (error.status === 400 && input.alias) {
+                throw new HabiticaRequestError("Habitica odrzuciła dane zadania. Sprawdź między innymi, czy alias jest wolny.", 400);
+            }
+            throw error;
+        }
+        throw new HabiticaTodoUnconfirmedError();
+    }
+    if (!task?.id || task.type !== "todo" || task.completed !== false ||
+        (task.userId && task.userId !== headers["x-api-user"])) {
+        throw new HabiticaTodoUnconfirmedError();
+    }
+    return { id: task.id };
 }
 
 // Progress remains editable for completed To Dos. Keep Pomodoro's stricter rules separate.

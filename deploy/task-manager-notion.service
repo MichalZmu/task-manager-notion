@@ -1,0 +1,23 @@
+[Unit]
+Description=Task Manager Notion API
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=exec
+User=task-manager
+Group=task-manager
+WorkingDirectory=/srv/task-manager-notion
+EnvironmentFile=/etc/task-manager-notion/api.env
+ExecStart=/usr/bin/node /srv/task-manager-notion/dist/server.js
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=15s
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target

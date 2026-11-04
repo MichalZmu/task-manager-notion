@@ -12,6 +12,6 @@
     "resolveJsonModule": true,
     "typeRoots": ["./node_modules/@types", "./types"]
   },
-  "include": ["api/**/*.ts", "routes/**/*.ts"],
+  "include": ["server.ts", "api/**/*.ts", "routes/**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }

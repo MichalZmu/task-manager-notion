@@ -1,4 +1,5 @@
 import { collectCompletion } from '../services/task-operation.js';
+import { progressRouter } from './task-progress.routes.js';
 import { historyRouter } from './history.routes.js';
 import {Router} from "express";
 import {z} from "zod";
@@ -9,6 +10,7 @@ import {habiticaCompleteTask, habiticaUncompleteTask, habiticaUpdateTaskDifficul
 
 export const statsRouter = Router();
 statsRouter.use(historyRouter);
+statsRouter.use('/tasks/:taskId/progress', authenticateToken, progressRouter);
 
 const dailyQuerySchema = z.object({
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),

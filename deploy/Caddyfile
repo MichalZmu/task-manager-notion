@@ -1,0 +1,4 @@
+# Add this site alongside existing sites in /etc/caddy/Caddyfile.
+task-manager-api.130-61-234-212.sslip.io {
+    reverse_proxy 127.0.0.1:3002
+}

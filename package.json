@@ -2,15 +2,20 @@
   "name": "task-manager-notion",
   "version": "1.0.0",
   "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
   "main": "dist/api/index.js",
   "scripts": {
     "dev": "tsx watch server.ts",
+    "build": "tsc --project tsconfig.build.json",
     "start": "node dist/server.js",
     "main": "dist/server.js",
     "test": "node --import tsx --test services/*.test.ts routes/*.test.ts",
     "check": "tsc --noEmit",
     "test:integration": "node --import tsx --test services/*.integration.ts",
-    "google:indexes": "tsx scripts/prepare-google-indexes.ts"
+    "google:indexes": "tsx scripts/prepare-google-indexes.ts",
+    "google:indexes:production": "node dist/scripts/prepare-google-indexes.js"
   },
   "dependencies": {
     "@notionhq/client": "^2.3.0",

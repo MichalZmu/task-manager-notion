@@ -12,6 +12,8 @@ import { focusRouter } from '../routes/focus.routes.js';
 dotenv.config();
 
 const app = express();
+// The standalone service is reachable only through the local Caddy proxy.
+app.set('trust proxy', 'loopback');
 
 const allowedOrigins = (process.env.FRONTEND_ORIGINS ??
     'http://localhost,http://localhost:4200,https://task-manager-notion-frontend.vercel.app')
@@ -26,6 +28,10 @@ const corsOptions: cors.CorsOptions = {
 app.use(cors(corsOptions));
 app.options("*", cors(corsOptions));
 app.use(express.json());
+
+app.get('/healthz', (_req, res) => {
+  res.set('Cache-Control', 'no-store').json({ status: 'ok' });
+});
 
 app.use(async (req, res, next) => {
   try {

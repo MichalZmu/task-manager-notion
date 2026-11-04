@@ -103,6 +103,30 @@ export async function habiticaGetTags(userId: string): Promise<HabiticaTag[]> {
     return habiticaRequest<HabiticaTag[]>(await getHabiticaHeaders(userId), "/tags");
 }
 
+// Progress remains editable for completed To Dos. Keep Pomodoro's stricter rules separate.
+export async function getProgressTask(owner: string, taskId: string) {
+    let headers: Awaited<ReturnType<typeof getHabiticaHeaders>>;
+    try { headers = await getHabiticaHeaders(owner); }
+    catch { throw new HabiticaRequestError('Sprawdź połączenie z Habitica w ustawieniach.', 502); }
+    let task: HabiticaTask;
+    try {
+        task = await habiticaRequest<HabiticaTask>(headers, `/tasks/${encodeURIComponent(taskId)}`);
+    } catch (error) {
+        if (error instanceof HabiticaRequestError && [403, 404].includes(error.status)) {
+            throw new HabiticaRequestError('To zadanie nie jest już dostępne w Habitica.', 404);
+        }
+        throw new HabiticaRequestError('Nie udało się sprawdzić zadania w Habitica. Spróbuj ponownie.',
+            error instanceof HabiticaRequestError && error.status === 429 ? 429 : 502);
+    }
+    if (!task || task.id !== taskId || typeof task.text !== 'string' || typeof task.completed !== 'boolean') {
+        throw new HabiticaRequestError('Habitica nie potwierdziła danych zadania. Spróbuj ponownie.', 502);
+    }
+    if (task.type !== 'todo' || (task.userId && task.userId !== headers['x-api-user'])) {
+        throw new HabiticaRequestError('Dziennik jest dostępny tylko dla własnego To Do.', 404);
+    }
+    return { habiticaUserId: headers['x-api-user'], task: { id: task.id, name: task.text, completed: task.completed } };
+}
+
 export async function getFocusTask(userId: string, taskId: string, type: 'todo' | 'daily') {
     const headers = await getHabiticaHeaders(userId);
     const task = await habiticaRequest<HabiticaTask>(headers, `/tasks/${encodeURIComponent(taskId)}`);

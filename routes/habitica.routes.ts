@@ -6,7 +6,11 @@ import {z} from "zod";
 import {getDailyStats, getHabiticaTasks} from "../services/state-service.js";
 import {AuthenticatedRequest} from "../types/authenticated-request.js";
 import {authenticateToken} from "../middleware/auth.js";
-import {habiticaCompleteTask, habiticaUncompleteTask, habiticaUpdateTaskDifficulty, HabiticaRequestError} from "../services/habitica.js";
+import {
+    habiticaCompleteTask, habiticaUncompleteTask, habiticaUpdateTaskDifficulty, HabiticaRequestError,
+    habiticaCreateTodo, habiticaGetTodoOptions, HabiticaTodoUnconfirmedError,
+} from "../services/habitica.js";
+import { habiticaTodoSchema } from "../services/habitica-todo-contract.js";
 
 export const statsRouter = Router();
 statsRouter.use(historyRouter);
@@ -77,6 +81,37 @@ statsRouter.get("/tasks", authenticateToken, async (req, res) => {
             error: "Internal error",
             message: e?.message ?? String(e)
         });
+    }
+});
+
+statsRouter.get("/tasks/todo-options", authenticateToken, async (req, res) => {
+    const userId = (req as AuthenticatedRequest).user?.userId;
+    if (!userId) return res.status(401).json({ error: "Zaloguj się ponownie." });
+    try {
+        return res.json(await habiticaGetTodoOptions(userId));
+    } catch (error) {
+        return res.status(error instanceof HabiticaRequestError ? error.status : 502)
+            .json({ error: "Nie udało się pobrać opcji To Do. Sprawdź połączenie z Habitica w ustawieniach." });
+    }
+});
+
+statsRouter.post("/tasks", authenticateToken, async (req, res) => {
+    const userId = (req as AuthenticatedRequest).user?.userId;
+    if (!userId) return res.status(401).json({ error: "Zaloguj się ponownie." });
+    const parsed = habiticaTodoSchema.safeParse(req.body);
+    if (!parsed.success) {
+        return res.status(400).json({ error: "Sprawdź dane formularza To Do." });
+    }
+    try {
+        return res.status(201).json(await habiticaCreateTodo(userId, parsed.data));
+    } catch (error) {
+        if (error instanceof HabiticaTodoUnconfirmedError) {
+            return res.status(error.status).json({ error: error.message, code: "todo_unconfirmed" });
+        }
+        if (error instanceof HabiticaRequestError) {
+            return res.status(error.status).json({ error: error.message });
+        }
+        return res.status(502).json({ error: "Nie udało się zapisać To Do. Sprawdź połączenie z Habitica w ustawieniach." });
     }
 });
 

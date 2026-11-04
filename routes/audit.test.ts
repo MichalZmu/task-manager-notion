@@ -79,6 +79,58 @@ test('public webhook is disabled and never writes an event', async t => {
     assert.equal((await invoke(statsRouter, 'post', '/webhook', { anonymous: true, body: { type: 'scored' } })).statusCode, 410);
     assert.equal(write.mock.callCount(), 0);
 });
+
+test('To Do creation reads account options and writes the ordered checklist through Habitica', async t => {
+    t.mock.method(User, 'exists', async () => ({ _id: A }) as any);
+    t.mock.method(User, 'findById', async (owner: string) => {
+        assert.equal(owner, A);
+        return { habiticaUserId: 'habitica-owner', habiticaApiKey: 'test-only-key' } as any;
+    });
+    const tag = { id: 'b957b020-92a9-4601-9e28-d6b0590a5aac', name: 'Unused tag' };
+    const payloads: unknown[] = [];
+    let loseResponse = false;
+    const request = t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+        assert.equal(new Headers(init.headers).get('x-api-user'), 'habitica-owner');
+        const path = new URL(url).pathname;
+        if (path.endsWith('/tags')) return Response.json({ success: true, data: [tag] });
+        if (path.endsWith('/user') && init.method === 'GET') {
+            return Response.json({ success: true, data: {
+                preferences: { automaticAllocation: true, allocationMode: 'taskbased', developerMode: true },
+            } });
+        }
+        assert.equal(path, '/api/v3/tasks/user');
+        assert.equal(init.method, 'POST');
+        payloads.push(JSON.parse(init.body as string));
+        if (loseResponse) throw new Error('timeout after submission');
+        return Response.json({ success: true, data: { id: 'new-todo', type: 'todo', completed: false } });
+    });
+
+    assert.equal((await invoke(statsRouter, 'get', '/tasks/todo-options', { anonymous: true })).statusCode, 401);
+    assert.equal((await invoke(statsRouter, 'post', '/tasks', { anonymous: true })).statusCode, 401);
+    assert.equal((await invoke(statsRouter, 'post', '/tasks', { body: { text: '  ' } })).statusCode, 400);
+    assert.equal((await invoke(statsRouter, 'post', '/tasks', { body: { text: 'Task', date: '2026-02-30' } })).statusCode, 400);
+    assert.equal((await invoke(statsRouter, 'post', '/tasks', { body: { text: 'Task', type: 'daily' } })).statusCode, 400);
+    assert.equal(request.mock.callCount(), 0);
+    const options = await invoke(statsRouter, 'get', '/tasks/todo-options');
+    assert.deepEqual(options.body, { tags: [tag], canSetAttribute: true, canSetAlias: true });
+
+    const input = {
+        text: 'Przygotuj wyjazd', notes: 'Plan podróży', priority: 1.5, date: '2026-11-08',
+        tags: [tag.id], attribute: 'per', alias: 'wyjazd',
+        checklist: [{ text: 'Bilety', completed: true }, { text: 'Nocleg', completed: false }],
+    };
+    const result = await invoke(statsRouter, 'post', '/tasks', { body: input });
+    assert.equal(result.statusCode, 201);
+    assert.deepEqual(result.body, { id: 'new-todo' });
+    assert.deepEqual(payloads, [{ ...input, type: 'todo' }]);
+
+    loseResponse = true;
+    const uncertain = await invoke(statsRouter, 'post', '/tasks', { body: { text: 'Tylko tytuł' } });
+    assert.equal(uncertain.statusCode, 502);
+    assert.equal(uncertain.body.code, 'todo_unconfirmed');
+    assert.deepEqual(payloads[1], { text: 'Tylko tytuł', priority: 1, type: 'todo' });
+    assert.equal(payloads.length, 2);
+});
 test('integration validation/timeout/account mismatch preserve the prior credentials, and status never returns a key', async t => {
     t.mock.method(User, 'exists', async (filter: any) => '$or' in filter ? ({ _id: A }) as any : null);
     const update = t.mock.method(User, 'findByIdAndUpdate', async () => ({ habiticaUserId: '00000000-0000-4000-8000-000000000003' }) as any);

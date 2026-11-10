@@ -1,6 +1,11 @@
 import { Schema, model, Document } from 'mongoose';
 import { StatisticsLayout, statisticsTileIds } from '../services/statistics-layout.js';
 
+export interface DayPriority {
+    source: 'habitica' | 'own';
+    id: string;
+}
+
 // Definiujemy interfejs, aby TS wiedział co ma obiekt User
 interface IUser extends Document {
     email: string;
@@ -15,6 +20,7 @@ interface IUser extends Document {
     habiticaUserId?: string;
     goals?: { dailyTarget: number | null; todoTarget: number | null; focusMinutesTarget: number | null; consistencyDaysTarget: number | null };
     statisticsLayout?: StatisticsLayout;
+    dayPriorities?: DayPriority[];
     habiticaPreferences?: {
         pinnedTaskIds?: string[];
         todos?: { status?: string; due?: boolean; tagId?: string | null; sort?: string };
@@ -48,6 +54,13 @@ const userSchema = new Schema<IUser>({
                 visible: { type: Boolean, required: true },
             }, { _id: false })], default: undefined },
         }, { _id: false }),
+        default: undefined,
+    },
+    dayPriorities: {
+        type: [new Schema({
+            source: { type: String, enum: ['habitica', 'own'], required: true },
+            id: { type: String, required: true },
+        }, { _id: false })],
         default: undefined,
     },
     habiticaPreferences: {

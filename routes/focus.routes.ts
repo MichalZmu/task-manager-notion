@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { focusTaskTypes } from '../models/FocusSession.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { AuthenticatedRequest } from '../types/authenticated-request.js';
 import { changeFocus, FocusConflict, FocusNotFound, focusState, focusSummary, startFocus } from '../services/focus-service.js';
@@ -11,7 +12,7 @@ import { focusDateSchema, taskStatisticsSchema } from '../services/focus-statist
 export const focusRouter = Router();
 focusRouter.use(authenticateToken);
 const startSchema = z.object({
-    taskId: z.string().uuid(), taskType: z.enum(['todo', 'daily']), phase: z.enum(['work', 'break']),
+    taskId: z.string().uuid(), taskType: z.enum(focusTaskTypes), phase: z.enum(['work', 'break']),
     operationId: z.string().uuid(), previousSessionId: z.string().regex(/^[a-f\d]{24}$/i).optional(),
 }).strict();
 const actionSchema = z.object({

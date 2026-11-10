@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { User } from '../models/User.js';
-import { getFocusTask, getProgressTask, HabiticaRequestError } from './habitica.js';
+import { getFocusTask, getOwnedHabiticaTodo, HabiticaRequestError } from './habitica.js';
 import { progressCreateSchema, progressQuerySchema, encodeProgressCursor } from './task-progress-contract.js';
 
 const taskId = 'e98ef1ab-8f68-4d30-83c5-a0c325a6f843';
@@ -15,7 +15,7 @@ test('progress accepts a completed owned To Do while Pomodoro still rejects it',
         assert.equal((options?.headers as any)['x-api-user'], credentials.habiticaUserId);
         return json(task);
     });
-    assert.deepEqual(await getProgressTask('owner', taskId), {
+    assert.deepEqual(await getOwnedHabiticaTodo('owner', taskId), {
         habiticaUserId: credentials.habiticaUserId, task: { id: taskId, name: task.text, completed: true },
     });
     await assert.rejects(getFocusTask('owner', taskId, 'todo'), (e: any) => e.status === 409);
@@ -29,11 +29,11 @@ test('progress distinguishes missing or foreign tasks from integration failures'
         [{ ...task, id: 'wrong-id' }, 200, 502],
     ] as const) {
         const mock = t.mock.method(globalThis, 'fetch', async () => json(data, status));
-        await assert.rejects(getProgressTask('owner', taskId), (e: any) => e instanceof HabiticaRequestError && e.status === expected);
+        await assert.rejects(getOwnedHabiticaTodo('owner', taskId), (e: any) => e instanceof HabiticaRequestError && e.status === expected);
         mock.mock.restore();
     }
     t.mock.method(globalThis, 'fetch', async () => { throw new Error('timeout'); });
-    await assert.rejects(getProgressTask('owner', taskId), (e: any) => e.status === 502);
+    await assert.rejects(getOwnedHabiticaTodo('owner', taskId), (e: any) => e.status === 502);
 });
 
 test('progress validates calendar dates, optional minutes, ownership fields and cursor', () => {

@@ -1,7 +1,9 @@
-import { FocusSession } from '../models/FocusSession.js';
+import { FocusSession, type FocusTaskType } from '../models/FocusSession.js';
+import { MyTaskCard } from '../models/MyTaskCard.js';
 import { User } from '../models/User.js';
 import { closeInterval, isExpired, dayBounds, millisecondsInRange } from './focus-clock.js';
 import { getFocusTask } from './habitica.js';
+import { activeCard, changeBoard } from './my-tasks.js';
 
 export class FocusConflict extends Error {}
 export class FocusNotFound extends Error {}
@@ -36,36 +38,54 @@ export async function focusState(owner: string) {
 }
 
 export async function startFocus(owner: string, input: {
-    taskId: string; taskType: 'todo' | 'daily'; phase: 'work' | 'break'; operationId: string; previousSessionId?: string;
+    taskId: string; taskType: FocusTaskType; phase: 'work' | 'break'; operationId: string; previousSessionId?: string;
 }) {
     // A repeated start must never create another phase, even after the original phase ended.
-    if (await FocusSession.exists({ owner, startOperationId: input.operationId })) return focusState(owner);
+    const sameOperation = { owner, startOperationId: input.operationId };
+    if (await FocusSession.exists(sameOperation)) return focusState(owner);
     await reconcileFocus(owner);
-    if (await FocusSession.exists({ owner, active: true })) throw new FocusConflict('Na koncie trwa już sesja. Odtworzono jej stan.');
+    if (await FocusSession.exists({ owner, active: true })) {
+        if (await FocusSession.exists(sameOperation)) return focusState(owner);
+        throw new FocusConflict('Na koncie trwa już sesja. Odtworzono jej stan.');
+    }
     const user = await User.findById(owner).lean();
     if (!user) throw new FocusNotFound('Nie znaleziono konta.');
-    let taskName: string;
-    if (input.phase === 'break') {
-        const previous = input.previousSessionId && await FocusSession.findOne({
-            _id: input.previousSessionId, owner, phase: 'work', state: 'finished', taskId: input.taskId, taskType: input.taskType,
-        }).lean();
-        if (!previous) throw new FocusConflict('Przerwę możesz rozpocząć po zapisanej fazie pracy.');
-        taskName = previous.taskName;
-    } else taskName = (await getFocusTask(owner, input.taskId, input.taskType)).text;
     const minutes = input.phase === 'work'
         ? user.habiticaPreferences?.pomodoro?.workMinutes ?? 25
         : user.habiticaPreferences?.pomodoro?.breakMinutes ?? 5;
+    const phaseData = (taskName: string) => ({
+        owner, taskId: input.taskId, taskType: input.taskType, taskName,
+        phase: input.phase, state: 'running' as const, active: true, plannedSeconds: minutes * 60,
+        elapsedMs: 0, runningSince: new Date(), segments: [], version: 0, startOperationId: input.operationId,
+    });
     try {
-        // init waits for the unique indexes before accepting concurrent starts.
+        // Wait for the unique indexes before accepting concurrent starts.
         await FocusSession.init();
-        await FocusSession.create({
-            owner, taskId: input.taskId, taskType: input.taskType, taskName,
-            phase: input.phase, state: 'running', active: true, plannedSeconds: minutes * 60,
-            elapsedMs: 0, runningSince: new Date(), segments: [], version: 0, startOperationId: input.operationId,
-        });
-    } catch (error: any) {
-        if (error.code !== 11000) throw error;
-        if (!await FocusSession.exists({ owner, startOperationId: input.operationId })) {
+        if (input.phase === 'break') {
+            const previous = input.previousSessionId && await FocusSession.findOne({
+                _id: input.previousSessionId, owner, phase: 'work', state: 'finished',
+                taskId: input.taskId, taskType: input.taskType,
+            }).lean();
+            if (!previous) throw new FocusConflict('Przerwę możesz rozpocząć po zapisanej fazie pracy.');
+            await FocusSession.create(phaseData(previous.taskName));
+        } else if (input.taskType === 'own') {
+            // The board lock orders starting work against archive, move and completion changes.
+            await changeBoard(owner, async (board, session) => {
+                const card = await MyTaskCard.findOne(activeCard(owner, input.taskId))
+                    .select('title columnId').session(session).lean();
+                if (!card) throw new FocusNotFound('Karta nie jest dostępna na tablicy.');
+                if (card.columnId === board.completedColumnId) {
+                    throw new FocusConflict('Karta jest już ukończona. Przenieś ją do innej kolumny, aby rozpocząć pracę.');
+                }
+                await FocusSession.create([phaseData(card.title)], { session });
+            });
+        } else {
+            const task = await getFocusTask(owner, input.taskId, input.taskType);
+            await FocusSession.create(phaseData(task.text));
+        }
+    } catch (error: unknown) {
+        if (!(error instanceof Error && 'code' in error && error.code === 11000)) throw error;
+        if (!await FocusSession.exists(sameOperation)) {
             throw new FocusConflict('Na innym urządzeniu rozpoczęto sesję. Odtworzono jej stan.');
         }
     }

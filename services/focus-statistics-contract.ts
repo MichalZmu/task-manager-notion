@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { focusTaskTypes } from '../models/FocusSession.js';
 
 export const focusDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => {
     const date = new Date(`${value}T00:00:00Z`);
@@ -13,7 +14,7 @@ export function encodeFocusCursor(cursor: FocusCursor) {
     return Buffer.from(JSON.stringify(cursor)).toString('base64url');
 }
 export const taskStatisticsSchema = z.object({
-    taskId: z.string().uuid(), taskType: z.enum(['todo', 'daily']),
+    taskId: z.string().uuid(), taskType: z.enum(focusTaskTypes),
     limit: z.coerce.number().int().min(1).max(100).default(20),
     cursor: z.string().max(512).transform((value, ctx) => {
         try { return cursorSchema.parse(JSON.parse(Buffer.from(value, 'base64url').toString())); }

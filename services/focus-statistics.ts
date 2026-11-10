@@ -1,4 +1,4 @@
-import { FocusSession } from '../models/FocusSession.js';
+import { FocusSession, type FocusTaskType } from '../models/FocusSession.js';
 import { dayBounds, focusWeek, millisecondsInRange } from './focus-clock.js';
 import { publicSession, reconcileFocus } from './focus-service.js';
 import { encodeFocusCursor, FocusCursor } from './focus-statistics-contract.js';
@@ -62,7 +62,7 @@ export async function focusWeekSummary(owner: string, day: string) {
 }
 
 export async function focusTaskStatistics(owner: string, input: {
-    taskId: string; taskType: 'todo' | 'daily'; limit: number; cursor?: FocusCursor;
+    taskId: string; taskType: FocusTaskType; limit: number; cursor?: FocusCursor;
 }, day: string) {
     await reconcileFocus(owner);
     const period = focusWeek(day);

@@ -1,6 +1,6 @@
 import { Types } from 'mongoose';
 import { TaskProgressEntry } from '../models/TaskProgressEntry.js';
-import { getProgressTask } from './habitica.js';
+import { getOwnedHabiticaTodo } from './habitica.js';
 import { encodeProgressCursor, ProgressInput, progressQuerySchema } from './task-progress-contract.js';
 import { z } from 'zod';
 
@@ -13,7 +13,7 @@ function publicEntry(entry: any) {
         updatedAt: new Date(entry.updatedAt).toISOString() };
 }
 async function context(owner: string, taskId: string) {
-    const { task, habiticaUserId } = await getProgressTask(owner, taskId);
+    const { task, habiticaUserId } = await getOwnedHabiticaTodo(owner, taskId);
     return { task, scope: { owner, habiticaUserId, taskId } };
 }
 export async function readProgress(owner: string, taskId: string, query: z.infer<typeof progressQuerySchema>) {

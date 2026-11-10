@@ -166,8 +166,8 @@ export async function habiticaCreateTodo(userId: string, input: HabiticaTodoInpu
     return { id: task.id };
 }
 
-// Progress remains editable for completed To Dos. Keep Pomodoro's stricter rules separate.
-export async function getProgressTask(owner: string, taskId: string) {
+// Progress and priorities accept completed To Dos. Pomodoro checks eligibility separately.
+export async function getOwnedHabiticaTodo(owner: string, taskId: string) {
     let headers: Awaited<ReturnType<typeof getHabiticaHeaders>>;
     try { headers = await getHabiticaHeaders(owner); }
     catch { throw new HabiticaRequestError('Sprawdź połączenie z Habitica w ustawieniach.', 502); }
@@ -185,7 +185,7 @@ export async function getProgressTask(owner: string, taskId: string) {
         throw new HabiticaRequestError('Habitica nie potwierdziła danych zadania. Spróbuj ponownie.', 502);
     }
     if (task.type !== 'todo' || (task.userId && task.userId !== headers['x-api-user'])) {
-        throw new HabiticaRequestError('Dziennik jest dostępny tylko dla własnego To Do.', 404);
+        throw new HabiticaRequestError('To zadanie nie jest własnym To Do w Habitice.', 404);
     }
     return { habiticaUserId: headers['x-api-user'], task: { id: task.id, name: task.text, completed: task.completed } };
 }

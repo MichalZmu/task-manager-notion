@@ -37,7 +37,8 @@ for (const resource of ['goals', 'habitica-preferences'] as const) {
                 const defaults = defaultPreferences();
                 const stored = user.habiticaPreferences;
                 return res.json({ message: 'Ustawienia odczytane.', preferences: {
-                    pinnedTaskIds: stored?.pinnedTaskIds ?? [],
+                    pinnedTaskIds: user.dayPriorities
+                        ?.filter(pin => pin.source === 'habitica').map(pin => pin.id) ?? stored?.pinnedTaskIds ?? [],
                     todos: { ...defaults.todos, ...stored?.todos },
                     dailys: { ...defaults.dailys, ...stored?.dailys },
                     pomodoro: { ...defaults.pomodoro, ...stored?.pomodoro },

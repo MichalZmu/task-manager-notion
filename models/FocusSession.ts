@@ -1,5 +1,8 @@
 import { Schema, model } from 'mongoose';
 
+export const focusTaskTypes = ['todo', 'daily', 'own'] as const;
+export type FocusTaskType = typeof focusTaskTypes[number];
+
 const segmentSchema = new Schema({
     start: { type: Date, required: true },
     end: { type: Date, required: true },
@@ -8,7 +11,7 @@ const segmentSchema = new Schema({
 const focusSessionSchema = new Schema({
     owner: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     taskId: { type: String, required: true },
-    taskType: { type: String, enum: ['todo', 'daily'], required: true },
+    taskType: { type: String, enum: focusTaskTypes, required: true },
     taskName: { type: String, required: true },
     phase: { type: String, enum: ['work', 'break'], required: true },
     state: { type: String, enum: ['running', 'paused', 'finished', 'cancelled'], required: true },

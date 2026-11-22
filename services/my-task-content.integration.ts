@@ -8,6 +8,7 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { MyTaskCard } from '../models/MyTaskCard.js';
 import { MyTaskImage } from '../models/MyTaskImage.js';
 import { User } from '../models/User.js';
+import { emptyPlanning } from './my-task-fields-contract.js';
 import { myTasksRouter } from '../routes/my-tasks.routes.js';
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a53sAAAAASUVORK5CYII=', 'base64');
@@ -104,7 +105,7 @@ test('card content API persists ordered blocks, protects images and rejects stal
     const saved = await call('PUT', contentPath, reordered);
     assert.equal(saved.status, 200);
     const { card } = await (await call('GET', contentPath)).json() as any;
-    assert.deepEqual(card, { ...reordered, id, columnId: done, version: 2 });
+    assert.deepEqual(card, { ...reordered, planning: emptyPlanning(), id, columnId: done, version: 2 });
     const board = await (await call('GET', '')).json() as any;
     assert.equal(board.board.cards.find((entry: any) => entry.id === id).title, 'Nowy tytuł');
 

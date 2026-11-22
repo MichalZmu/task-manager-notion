@@ -7,6 +7,7 @@ const myTaskCardSchema = new Schema({
     title: { type: String, required: true },
     columnId: { type: String, required: true },
     archivedAt: { type: Date, default: null },
+    planning: { type: Schema.Types.Mixed, default: () => ({ dueDate: null, dueTime: null, priority: null, estimateMinutes: null, tags: [] }) },
     contentVersion: { type: Number, default: 0 },
     content: { type: Schema.Types.Mixed, default: () => ({ schemaVersion: 1, blocks: [] }) satisfies CardContent },
     previousColumnId: { type: String, default: null },

@@ -9,6 +9,9 @@ import {
     getArchive, getBoard, getCard, getCardFocusStatus, moveCard, reorderColumns, restoreCard, setCompletedColumn,
 } from '../services/my-tasks.js';
 
+import { fieldChangeSchema } from '../services/my-task-fields-contract.js';
+import { changeTagFields, getTagFields } from '../services/my-task-fields.js';
+
 const uuid = z.uuid();
 const columnName = z.string().trim().min(1).max(120);
 const cardTitle = z.string().trim().min(1).max(300);
@@ -40,6 +43,9 @@ function endpoint(handler: (owner: string, request: AuthenticatedRequest, respon
         }
     };
 }
+
+myTasksRouter.get('/fields', endpoint(async owner => ({ fields: await getTagFields(owner) })));
+myTasksRouter.post('/fields', endpoint(async (owner, req) => ({ fields: await changeTagFields(owner, fieldChangeSchema.parse(req.body)) })));
 
 myTasksRouter.get('/', endpoint(async owner => ({ board: await getBoard(owner) })));
 myTasksRouter.post('/columns', endpoint(async (owner, req) => ({

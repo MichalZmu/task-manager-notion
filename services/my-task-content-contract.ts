@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { planningSchema } from './my-task-fields-contract.js';
 
 export const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
 export const IMAGE_LIMIT = 5 * 1024 * 1024;
@@ -24,6 +25,7 @@ export const saveContentSchema = z.object({
     title: z.string().trim().min(1).max(300),
     version: z.number().int().nonnegative(),
     content: contentSchema,
+    planning: planningSchema.optional(),
 }).strict();
 
 export type CardContent = z.infer<typeof contentSchema>;

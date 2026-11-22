@@ -4,12 +4,15 @@ import { MyTaskImage } from '../models/MyTaskImage.js';
 import {
     IMAGE_LIMIT, PENDING_IMAGE_MS, imageType, type CardContent, type SaveCardContent,
 } from './my-task-content-contract.js';
-import { MyTasksError, activeCard, missingCard, publicCard } from './my-tasks.js';
+import { emptyPlanning } from './my-task-fields-contract.js';
+import { validatePlanning } from './my-task-fields.js';
+import { MyTasksError, changeBoard, activeCard, missingCard, publicCard } from './my-tasks.js';
 
-function details(card: Parameters<typeof publicCard>[0] & { contentVersion?: number | null; content?: unknown }) {
+function details(card: Parameters<typeof publicCard>[0] & { contentVersion?: number | null; content?: unknown; planning?: unknown }) {
     return {
         ...publicCard(card),
         version: card.contentVersion ?? 0,
+        planning: card.planning ?? emptyPlanning(),
         content: (card.content ?? { schemaVersion: 1, blocks: [] }) as CardContent,
     };
 }
@@ -31,10 +34,10 @@ export async function saveCardContent(owner: string, cardId: string, input: Save
         : { contentVersion: input.version };
     const assetIds = [...new Set(input.content.blocks.flatMap(block => block.type === 'image' ? [block.assetId] : []))];
 
-    return MyTaskCard.db.transaction(async session => {
+    return changeBoard(owner, async (board, session) => {
         const card = await MyTaskCard.findOneAndUpdate(
             { ...target, ...version },
-            { $set: { title: input.title, content: input.content }, $inc: { contentVersion: 1 } },
+            { $set: { title: input.title, content: input.content, ...(input.planning ? { planning: input.planning } : {}) }, $inc: { contentVersion: 1 } },
             { new: true, session },
         ).lean();
         if (!card) {
@@ -42,6 +45,7 @@ export async function saveCardContent(owner: string, cardId: string, input: Save
             throw new MyTasksError(409, 'CONTENT_VERSION_CONFLICT', 'Treść karty zmieniła się w innym oknie.');
         }
 
+        if (input.planning) validatePlanning(input.planning, board.tagFields);
         const now = new Date();
         if (assetIds.length) {
             const images = await MyTaskImage.updateMany(

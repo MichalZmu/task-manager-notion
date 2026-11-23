@@ -98,9 +98,11 @@ jobs:
             backend/package-lock.json
       - run: npm ci --prefix backend
       - run: npm ci --prefix frontend
-      - name: Install isolated browser
-        working-directory: backend
-        run: npx --no-install agent-browser install --with-deps
+      - name: Use runner Chrome for isolated E2E
+        run: |
+          chrome=$(command -v google-chrome)
+          test -x "$chrome"
+          echo "AGENT_BROWSER_EXECUTABLE_PATH=$chrome" >> "$GITHUB_ENV"
       - name: Test full application
         working-directory: backend
         env:

@@ -109,3 +109,6 @@ Workflow uruchamia osobne kontrole typów, ESLint, builda, infrastruktury,
 testów jednostkowych i E2E; backend dodatkowo integracje. Starsze przebiegi tego
 samego PR są anulowane. Workflow ma tylko uprawnienie `contents: read` i nie wdraża
 aplikacji. Wymagane statusy blokujące merge trzeba ustawić w regułach gałęzi GitHub.
+
+Automatyczny deploy produkcyjny działa w osobnym workflow `deploy.yml` po pełnym
+sukcesie CI dla `push` na `main`. Szczegóły: [wdrażanie](../deploy/README.md).

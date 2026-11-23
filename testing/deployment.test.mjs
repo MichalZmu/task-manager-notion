@@ -91,3 +91,24 @@ test('Oracle package contains only the compiled application and lockfile', t => 
   assert.notEqual(unsafe.status, 0);
   assert.match(unsafe.stderr, /must not contain symlinks/);
 });
+
+
+test('CI selects installed Chrome and refuses to skip E2E when it is missing', t => {
+  const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const step = ci.match(/      - name: Use runner Chrome for isolated E2E\n([\s\S]*?)(?=      - )/)[1];
+  const script = step.split('        run: |\n')[1].replace(/^          /gm, '');
+  const root = mkdtempSync(join(tmpdir(), 'browser-selection-unit-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const browser of [process.execPath, 'missing', '/nonexistent-browser']) {
+    const output = join(root, browser === process.execPath ? 'success' : 'failure');
+    const result = spawnSync('bash', ['-e', '-c', 'command() { if [ "$TEST_BROWSER" = missing ]; then return 1; fi; printf "%s" "$TEST_BROWSER"; }\n' + script], {
+      encoding: 'utf8', env: { TEST_BROWSER: browser, GITHUB_ENV: output },
+    });
+    if (browser === process.execPath) {
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(read(output, 'utf8'), `AGENT_BROWSER_EXECUTABLE_PATH=${browser}\n`);
+    } else assert.notEqual(result.status, 0);
+  }
+  assert.doesNotMatch(ci, /agent-browser install --with-deps/);
+  assert.match(ci, /run: npm run test:e2e/);
+});

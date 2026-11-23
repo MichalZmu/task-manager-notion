@@ -97,8 +97,20 @@ ekranu. Katalog jest ignorowany przez Git i przesyłany jako artefakt CI na 14 d
 Każde repozytorium uruchamia swój PR wraz z wersją drugiego repozytorium wskazaną
 pełnym SHA w `.github/e2e-companion.json`. Aktualizacja tej wersji wymaga jawnej
 zmiany pliku; nie pobieramy pływającego `main`. Oba SHA trafiają do `versions.json`.
-Checkout repozytorium pomocniczego musi być publicznie dostępny dla przebiegów PR
-z forków — konfiguracja nie używa sekretów ani dodatkowego PAT.
+
+Frontend jest prywatny. Domyślny `GITHUB_TOKEN` backendu nie daje dostępu do
+innego repozytorium. Frontend ma osobny **read-only deploy key**
+`backend-e2e-read-frontend`, a jego część prywatna jest zapisana wyłącznie jako
+sekret Actions backendu `E2E_COMPANION_SSH_KEY`. Klucz publiczny znajduje się
+w **Settings → Deploy keys** repozytorium frontendu, bez `Allow write access`.
+Nie jest to klucz produkcyjnego serwera Oracle.
+
+Workflow sprawdza obecność sekretu przed checkoutem i przekazuje go tylko do
+`actions/checkout` z `persist-credentials: false`. Klucz jest usuwany po checkoutcie.
+PR z forków i Dependabot nie dostają sekretu; pełne E2E wymaga przejrzanej gałęzi
+w tym repozytorium. Nie używamy `pull_request_target`. Rotacja wymaga dodania nowego
+klucza tylko do odczytu w repozytorium frontendu, aktualizacji sekretu backendu
+i usunięcia starego klucza po udanym E2E.
 
 Harness `testing/e2e/` jest identyczny w obu repozytoriach, dzięki czemu CI może działać
 niezależnie także z wersją pomocniczą sprzed dodania harnessu. Zmiany tego katalogu

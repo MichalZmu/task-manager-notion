@@ -15,7 +15,14 @@
     "check": "tsc --noEmit",
     "test:integration": "node --import tsx --test services/*.integration.ts",
     "google:indexes": "tsx scripts/prepare-google-indexes.ts",
-    "google:indexes:production": "node dist/scripts/prepare-google-indexes.js"
+    "google:indexes:production": "node dist/scripts/prepare-google-indexes.js",
+    "lint": "eslint . --max-warnings=0",
+    "lint:fix": "eslint . --fix",
+    "test:unit": "node --import tsx --test services/*.test.ts routes/*.test.ts",
+    "test:coverage": "c8 npm run test:unit",
+    "test:e2e": "node testing/e2e/run.mjs",
+    "test:env": "node testing/e2e/run.mjs --serve",
+    "test:infra": "node --test testing/*.test.mjs"
   },
   "dependencies": {
     "@notionhq/client": "^2.3.0",
@@ -29,13 +36,20 @@
     "zod": "^4.2.1"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@testcontainers/mongodb": "^11.14.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^4.17.21",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/mongoose": "^5.11.96",
     "@types/node": "^25.0.2",
+    "agent-browser": "^0.43.0",
+    "c8": "^12.0.0",
+    "eslint": "^9.39.5",
     "mongodb-memory-server": "^11.3.0",
+    "nock": "^15.0.3",
     "tsx": "^4.21.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.73.0"
   }
 }

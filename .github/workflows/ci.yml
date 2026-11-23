@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: ${{ matrix.command }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        command: [check, lint, build, test:infra]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run "${{ matrix.command }}"
+
+  unit:
+    name: Unit tests and 100% coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:coverage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-coverage
+          path: coverage/
+          retention-days: 14
+
+  e2e:
+    name: Full application E2E (agent-browser)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: backend
+          persist-credentials: false
+      - id: companion
+        name: Read pinned companion revision
+        working-directory: backend
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, appendFileSync } from 'node:fs';
+          const config = JSON.parse(readFileSync('.github/e2e-companion.json'));
+          if (!/^MichalZmu\/task-manager-notion(-frontend)?$/.test(config.repository) || !/^[a-f0-9]{40}$/.test(config.ref)) throw new Error('Companion must be pinned to a full SHA');
+          appendFileSync(process.env.GITHUB_OUTPUT, `repository=${config.repository}\nref=${config.ref}\n`);
+          NODE
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ steps.companion.outputs.repository }}
+          ref: ${{ steps.companion.outputs.ref }}
+          path: frontend
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/package-lock.json
+      - run: npm ci --prefix backend
+      - run: npm ci --prefix frontend
+      - name: Install isolated browser
+        working-directory: backend
+        run: npx --no-install agent-browser install --with-deps
+      - name: Test full application
+        working-directory: backend
+        env:
+          E2E_BACKEND_DIR: ${{ github.workspace }}/backend
+          E2E_FRONTEND_DIR: ${{ github.workspace }}/frontend
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-results
+          path: backend/test-results/e2e/
+          retention-days: 14
+
+  integration:
+    name: MongoDB integration tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      MONGOMS_VERSION: '7.0.16'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:integration

@@ -1,0 +1,105 @@
+# Testy i CI
+
+Wymagane: Node.js 22, npm i Chrome/Chromium. Dla domyślnego środowiska E2E
+potrzebny jest działający Docker lub zgodne środowisko obsługiwane przez Testcontainers.
+Pierwsze uruchomienie pobiera obraz `mongo:7.0.16` i przeglądarkę.
+
+## Kontrole lokalne
+
+W każdym repozytorium:
+
+```sh
+npm ci
+npm run check
+npm run lint
+npm run test:coverage
+npm run build
+npm run test:infra
+```
+
+Backend dodatkowo: `npm run test:integration`. Te istniejące testy korzystają
+z rzeczywistej, tymczasowej MongoDB uruchamianej przez `mongodb-memory-server`.
+Nie zostały zastąpione kontenerami.
+
+Frontend zachowuje Jasmine/Karma. Kod startowy i SSR testuje dodatkowo Node.js
+Test Runner z tsx i mockami modułów (`--experimental-test-module-mocks`). Backend
+używa Node.js Test Runner i tsx. Karma używa ChromeHeadless.
+Frontend deklaruje moduły ESM w `package.json`; konfiguracja Karmy pozostaje w `.cjs`.
+Na macOS można wskazać przeglądarkę:
+
+```sh
+CHROME_BIN='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' npm run test:coverage
+```
+
+## Pokrycie
+
+Próg wynosi **100% linii, instrukcji, funkcji i gałęzi** dla całego istniejącego kodu.
+Brak pokrycia choćby jednej instrukcji, funkcji lub gałęzi powoduje błąd CI.
+
+Pomiar backendu (`.c8rc.json`) obejmuje wszystkie katalogi aplikacji, `server.ts`
+i skrypty operacyjne, również nieimportowane przez testy. Frontend dopisuje zerowe
+liczniki dla nieimportowanych plików `src/**/*.ts`. Wyłączone są testy i deklaracje
+typów. Kod startowy oraz moduły wyłączone w interfejsie pozostają w pomiarze.
+
+Pełne dane: `coverage/coverage-final.json` i `coverage/coverage-summary.json`.
+Frontend zapisuje dodatkowo raporty przeglądarkowe w `coverage/browser/`, a pomiar
+SSR i plików startowych w `coverage/node/`. Raport zbiorczy wybiera pomiar
+przeglądarkowy dla modułów współdzielonych, a Node dla plików startowych i SSR;
+nie sumuje niezgodnych map instrukcji z V8 i Istanbul.
+
+## Tymczasowa aplikacja i agent-browser
+
+Zainstaluj zależności w obu repozytoriach. Ustaw jawnie ich ścieżki, szczególnie
+gdy checkouty nie są katalogami sąsiednimi:
+
+```sh
+export E2E_BACKEND_DIR='/pełna/ścieżka/do/task-manager-notion'
+export E2E_FRONTEND_DIR='/pełna/ścieżka/do/task-manager-notion-frontend'
+npx --no-install agent-browser install
+npm run test:e2e
+```
+
+`npm run test:env` pozostawia środowisko uruchomione i wypisuje jego URL. Można
+otworzyć go przez `npx --no-install agent-browser open ADRES`. Ctrl+C sprząta zasoby.
+`AGENT_BROWSER_EXECUTABLE_PATH` pozwala użyć istniejącej przeglądarki.
+
+Domyślnie baza działa przez Testcontainers jako jednoelementowy replica set,
+umożliwiający transakcje. Każdy przebieg ma nową bazę i sekret JWT. Aplikacja używa
+pełnego API, prawdziwego logowania hasłem, indeksów i zapisu danych.
+Frontend jest budowany z kopii źródeł w katalogu tymczasowym; konfiguracja lokalna
+i pliki środowiskowe użytkownika nie są zmieniane. Proxy obsługuje API pod tym samym
+originem, a porty są przydzielane dynamicznie.
+
+Backend E2E blokuje połączenia HTTP do usług zewnętrznych. Habitica i Notion mają
+kontrolowane odpowiedzi. Google OAuth pozostaje niedostępne w tym środowisku;
+przebieg obejmuje rejestrację i logowanie hasłem, nie zewnętrzne okno Google.
+
+Gdy Docker jest niedostępny, **jawny** wariant diagnostyczny
+`npm run test:e2e -- --memory` albo `npm run test:env -- --memory` uruchamia
+MongoDB 7.0.16 z replica set przez istniejące zależności backendu. Nie jest to
+automatyczny fallback; CI zawsze używa Testcontainers.
+
+Scenariusz przeglądarkowy ma asercje i kod wyjścia. Obejmuje rejestrację, logowanie,
+utworzenie i przeniesienie karty, zapis po odświeżeniu, priorytety, pauzę/wznowienie
+i zakończenie Pomodoro oraz izolację dwóch kont. Nie wymaga modelu AI ani jego klucza.
+
+Wyniki w `test-results/e2e/`: log API, testowane SHA, URL środowiska, wynik i zrzuty
+ekranu. Katalog jest ignorowany przez Git i przesyłany jako artefakt CI na 14 dni.
+
+## Powiązanie dwóch repozytoriów
+
+Każde repozytorium uruchamia swój PR wraz z wersją drugiego repozytorium wskazaną
+pełnym SHA w `.github/e2e-companion.json`. Aktualizacja tej wersji wymaga jawnej
+zmiany pliku; nie pobieramy pływającego `main`. Oba SHA trafiają do `versions.json`.
+Checkout repozytorium pomocniczego musi być publicznie dostępny dla przebiegów PR
+z forków — konfiguracja nie używa sekretów ani dodatkowego PAT.
+
+Harness `testing/e2e/` jest identyczny w obu repozytoriach, dzięki czemu CI może działać
+niezależnie także z wersją pomocniczą sprzed dodania harnessu. Zmiany tego katalogu
+należy synchronizować w obu repozytoriach. Wspólne testy harnessu są w
+`testing/environment.test.mjs`; pozostałe pliki `testing/` są właściwe dla repozytorium.
+
+Workflow uruchamia osobne kontrole typów, ESLint, builda, infrastruktury,
+testów jednostkowych i E2E; backend dodatkowo integracje. Starsze przebiegi tego
+samego PR są anulowane. Workflow ma tylko uprawnienie `contents: read` i nie wdraża
+aplikacji. Wymagane statusy blokujące merge trzeba ustawić w regułach gałęzi GitHub.

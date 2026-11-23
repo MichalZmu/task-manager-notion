@@ -15,7 +15,7 @@ function encodeCursor(value: object) {
 }
 function decodeCursor(value: string, scope: string) {
     const [data, sig, extra] = value.split('.');
-    const expected = signature(data ?? '');
+    const expected = signature(data);
     if (extra || !sig || sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) throw new Error();
     const cursor = JSON.parse(Buffer.from(data, 'base64url').toString());
     if (cursor.scope !== scope || !/^[a-f0-9]{24}$/.test(cursor.id) || !Number.isFinite(Date.parse(cursor.time))) throw new Error();

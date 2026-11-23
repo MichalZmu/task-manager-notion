@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "git": { "deploymentEnabled": false },
   "headers": [
     {
       "source": "/api/(.*)",

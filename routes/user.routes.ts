@@ -19,7 +19,6 @@ for (const resource of ['goals', 'habitica-preferences'] as const) {
             if (!owner) return res.status(401).json({ error: 'Zaloguj się ponownie.' });
             try {
                 const isGoals = resource === 'goals';
-                const field = isGoals ? 'goals' : 'habiticaPreferences';
                 let user;
                 if (method === 'put') {
                     const parsed = isGoals ? goalsSchema.safeParse(req.body) : preferencesSchema.safeParse(req.body);

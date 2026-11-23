@@ -7,7 +7,7 @@ import {getDailyStats, getHabiticaTasks} from "../services/state-service.js";
 import {AuthenticatedRequest} from "../types/authenticated-request.js";
 import {authenticateToken} from "../middleware/auth.js";
 import {
-    habiticaCompleteTask, habiticaUncompleteTask, habiticaUpdateTaskDifficulty, HabiticaRequestError,
+    habiticaUpdateTaskDifficulty, HabiticaRequestError,
     habiticaCreateTodo, habiticaGetTodoOptions, HabiticaTodoUnconfirmedError,
 } from "../services/habitica.js";
 import { habiticaTodoSchema } from "../services/habitica-todo-contract.js";

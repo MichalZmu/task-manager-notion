@@ -27,7 +27,7 @@ settingsRouter.post("/api/user/settings", authenticateToken, async (req: Request
         if (!updatedUser) return res.status(404).json({ error: "User not found" });
 
         return res.status(200).json({ message: "Klucz został zapisany bezpiecznie!" });
-    } catch (err) {
+    } catch {
         return res.status(500).json({ error: "Błąd serwera podczas zapisu" });
     }
 });

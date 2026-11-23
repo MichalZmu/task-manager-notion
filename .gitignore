@@ -128,3 +128,6 @@ dist
 .env*.local
 
 .env*
+
+# Disposable test artifacts
+/test-results/

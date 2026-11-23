@@ -61,6 +61,8 @@ test('stale revision guard skips older commits and stops on GitHub API failure',
 
 
 test('Oracle entry point is fixed, serialized and checks the host identity', () => {
+  const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  assert.equal(vercel.git.deploymentEnabled, false);
   const entrypoint = readFileSync(new URL('../deploy/ssh-entrypoint.sh', import.meta.url), 'utf8');
   assert.match(entrypoint, /flock -w 900 \/run\/lock\/task-manager-notion-deploy.lock/);
   assert.match(entrypoint, /from "\/usr\/local\/lib\/task-manager-notion\/release.js"/);

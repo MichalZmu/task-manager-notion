@@ -51,6 +51,8 @@ całego `CI` wynikiem `success` dla `push` na `main` w tym samym repozytorium.
 Wymaga więc kontroli typów, lintowania, builda, testów jednostkowych z pokryciem
 100%, testów infrastruktury, integracji MongoDB i pełnego E2E. Nie publikuje PR
 ani ręcznie uruchomionego CI. Środowisko `production` dopuszcza tylko `main`.
+`git.deploymentEnabled: false` w pozostałej konfiguracji `vercel.json` wyłącza
+starszą integrację backendu z Vercel, aby nie publikowała równolegle poza tym CI.
 
 Osobny runner odtwarza build z lockfile. Pakiet gzip/JSON zawiera wyłącznie pliki
 `dist/`, `package.json` i `package-lock.json`, zakodowane base64. Nie przesyła

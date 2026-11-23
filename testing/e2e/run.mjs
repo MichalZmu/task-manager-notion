@@ -10,6 +10,7 @@ import { createFrontendServer } from './static-server.mjs';
 import { run, startProcess, stopProcess, waitFor } from './support.mjs';
 import { scenarios } from './scenarios.mjs';
 import { buildFrontend } from './frontend-build.mjs';
+import { browserEnvironment } from './browser-environment.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -40,7 +41,7 @@ const interrupted = new AbortController();
 let browserStarted = false;
 const browser = (...args) => {
   if (args[0] === 'open') browserStarted = true;
-  return run(browserBin, ['--session', session, ...args], { env: { ...env, AGENT_BROWSER_ARGS: '--disable-dev-shm-usage' }, timeout: 30000,
+  return run(browserBin, ['--session', session, ...args], { env: browserEnvironment(env, process.env), timeout: 30000,
     ...(args[0] === 'close' || args[0] === 'screenshot' ? {} : { signal: interrupted.signal }) });
 };
 for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => interrupted.abort(new Error(signal)));

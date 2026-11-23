@@ -63,6 +63,12 @@ npm run test:e2e
 otworzyć go przez `npx --no-install agent-browser open ADRES`. Ctrl+C sprząta zasoby.
 `AGENT_BROWSER_EXECUTABLE_PATH` pozwala użyć istniejącej przeglądarki.
 
+Na izolowanych runnerach bez działającego sandboxu Chrome (np. Ubuntu 24.04
+z ograniczeniami AppArmor) uruchom `E2E_BROWSER_NO_SANDBOX=1 npm run test:e2e`.
+Workflow CI ustawia tę zmienną wyłącznie w kroku pełnego E2E. Harness przekazuje
+wtedy `--no-sandbox` oraz `--disable-dev-shm-usage` przez `AGENT_BROWSER_ARGS`
+jako argumenty rozdzielone przecinkiem. Domyślnie sandbox pozostaje włączony.
+
 Domyślnie baza działa przez Testcontainers jako jednoelementowy replica set,
 umożliwiający transakcje. Każdy przebieg ma nową bazę i sekret JWT. Aplikacja używa
 pełnego API, prawdziwego logowania hasłem, indeksów i zapisu danych.

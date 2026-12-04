@@ -38,6 +38,16 @@ CHROME_BIN='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' npm ru
 Przed commitem działa dodatkowo `npm run secrets:check`, który wymaga Gitleaks.
 Instalacja i działanie blokad: [ochrona sekretów](security.md).
 
+## Izolacja konfiguracji backendu
+
+`npm test`, `npm run test:unit` i `npm run test:integration` ładują najpierw
+`testing/test-environment.mjs`. Preload ustawia wyłącznie lokalne dane testowe,
+usuwa odziedziczone klucze integracji i wyłącza odczyt plików przez `dotenv`.
+Dzięki temu testy nie wymagają `.env` i nie używają jego zawartości nawet wtedy,
+gdy plik istnieje lokalnie. Dane potrzebne konkretnemu testowi ustawiaj w teście.
+Testy integracyjne nadal uruchamiają własną MongoDB; testowy adres z preloadu
+wskazuje nieaktywny port loopback i nie jest bazą produkcyjną.
+
 ## Pokrycie
 
 Próg wynosi **100% linii, instrukcji, funkcji i gałęzi** dla całego istniejącego kodu.

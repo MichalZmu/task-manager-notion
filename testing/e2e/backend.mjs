@@ -7,6 +7,8 @@ import nock from 'nock';
 
 const backend = process.env.E2E_BACKEND_DIR;
 const requireBackend = createRequire(resolve(backend, 'package.json'));
+// E2E supplies every setting explicitly; never load the developer's .env.
+requireBackend('dotenv').config = () => ({ parsed: {} });
 const { register } = await import(requireBackend.resolve('tsx/esm/api'));
 register();
 const mongoose = requireBackend('mongoose');

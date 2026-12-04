@@ -131,3 +131,13 @@ dist
 
 # Disposable test artifacts
 /test-results/
+
+# Environment templates and local secret-scanning tools
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+/.tools/
+.DS_Store

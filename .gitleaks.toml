@@ -1,0 +1,17 @@
+title = "Repository secret protection"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "mongodb-credentials"
+description = "MongoDB connection string containing a password, regardless of entropy"
+regex = '''mongodb(?:\+srv)?://[^\s:/@]+:([^\s/@]+)@'''
+secretGroup = 1
+
+[[rules]]
+id = "environment-template-value"
+description = "Environment templates must contain empty values only"
+path = '''(?i)(^|/)\.env\.example$'''
+regex = '''(?m)^[ \t]*[A-Za-z_][A-Za-z_0-9]*[ \t]*=[ \t]*([^ \t\r\n][^\r\n]*)$'''
+secretGroup = 1

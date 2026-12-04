@@ -19,10 +19,14 @@
     "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint . --fix",
     "test:unit": "node --import tsx --test services/*.test.ts routes/*.test.ts",
-    "test:coverage": "c8 npm run test:unit",
+    "test:coverage": "c8 npm run test:unit && npm run test:secrets",
     "test:e2e": "node testing/e2e/run.mjs",
     "test:env": "node testing/e2e/run.mjs --serve",
-    "test:infra": "node --test testing/*.test.mjs"
+    "test:infra": "node --test testing/*.test.mjs",
+    "prepare": "git config --local core.hooksPath .githooks",
+    "secrets:check": "node --input-type=module -e \"import { checkSecrets } from './.githooks/check-secrets.mjs'; process.exitCode = checkSecrets();\"",
+    "test:secrets": "c8 --all --extension=.mjs --include=\".githooks/check-secrets.mjs\" --exclude=\"testing/**\" --reports-dir=coverage/security --reporter=text --reporter=json-summary --check-coverage --lines=100 --statements=100 --functions=100 --branches=100 node --test testing/secrets.test.mjs",
+    "test:secret-scanner": "node --test testing/secret-scanner.mjs"
   },
   "dependencies": {
     "@notionhq/client": "^2.3.0",

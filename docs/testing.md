@@ -18,6 +18,7 @@ npm run lint
 npm run test:coverage
 npm run build
 npm run test:infra
+npm run test:secrets
 ```
 
 Backend dodatkowo: `npm run test:integration`. Te istniejące testy korzystają
@@ -33,6 +34,9 @@ Na macOS można wskazać przeglądarkę:
 ```sh
 CHROME_BIN='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' npm run test:coverage
 ```
+
+Przed commitem działa dodatkowo `npm run secrets:check`, który wymaga Gitleaks.
+Instalacja i działanie blokad: [ochrona sekretów](security.md).
 
 ## Pokrycie
 

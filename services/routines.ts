@@ -2,7 +2,7 @@ import { Types } from 'mongoose';
 import { Routine } from '../models/Routine.js';
 import { RoutineExecution } from '../models/RoutineExecution.js';
 import { User } from '../models/User.js';
-import type { RoutineCompleteInput, RoutineDto, RoutineHabit, RoutineInput, RoutineRead } from './routines-contract.js';
+import type { RoutineCompleteInput, RoutineDto, RoutineHabit, RoutineInput, RoutineOrderInput, RoutineRead } from './routines-contract.js';
 import { assertHabiticaAccount, completeHabiticaRoutineHabit, readHabiticaRoutines, RoutineHabitIneligibleError, RoutinesContextChangedError, RoutinesIntegrationMissingError, RoutinesUpstreamError, validateNewHabitIds } from './routines-habitica.js';
 
 export class RoutineNotFoundError extends Error {}
@@ -28,11 +28,14 @@ export async function getRoutines(owner: string, now = new Date()): Promise<Rout
     const remote = await readHabiticaRoutines(owner, now);
     const accountId = remote.integration.habiticaUserId;
     const routines = accountId ? await Routine.find({ owner, habiticaUserId: accountId }).sort({ createdAt: 1, _id: 1 }).lean() : [];
-    const current = await User.findById(owner).select('habiticaUserId');
+    const current = await User.findById(owner).select('habiticaUserId routineOrders');
     if (!current || (remote.integration.configured && current.habiticaUserId !== accountId)) {
         throw new RoutinesContextChangedError('Habitica account changed during the request.');
     }
     if (!remote.integration.configured) return { ...remote, routines: [] };
+    const order = current.routineOrders?.get(accountId!) ?? [];
+    const ranks = new Map(order.map((id, index) => [id, index]));
+    routines.sort((a, b) => (ranks.get(String(a._id)) ?? order.length) - (ranks.get(String(b._id)) ?? order.length));
     const habits = [...remote.habits];
     if (remote.day) {
         const executions = await RoutineExecution.find({ owner, habiticaUserId: accountId, dayId: remote.day.id }).lean();
@@ -59,6 +62,21 @@ export async function getRoutines(owner: string, now = new Date()): Promise<Rout
 }
 
 export class RoutineCompletionConflictError extends Error {}
+
+export async function reorderRoutines(owner: string, input: RoutineOrderInput): Promise<{ routineIds: string[] }> {
+    await userExists(owner);
+    await assertHabiticaAccount(owner, input.habiticaUserId);
+    const routines = await Routine.find({ owner, habiticaUserId: input.habiticaUserId }).select('_id').lean();
+    const ids = new Set(routines.map(item => String(item._id)));
+    if (input.routineIds.length !== ids.size || input.routineIds.some(id => !ids.has(id))) {
+        throw new RoutinesContextChangedError('Lista rutyn zmieniła się. Odśwież rutyny i spróbuj ponownie.');
+    }
+    const saved = await User.updateOne({ _id: owner, habiticaUserId: input.habiticaUserId }, {
+        $set: { [`routineOrders.${input.habiticaUserId}`]: input.routineIds },
+    }, { runValidators: true });
+    if (saved.matchedCount !== 1) throw new RoutinesContextChangedError('Konto Habitica uległo zmianie.');
+    return { routineIds: [...input.routineIds] };
+}
 
 export async function completeRoutineHabit(owner: string, habitId: string, input: RoutineCompleteInput, now = new Date(), clock: () => Date = () => new Date()): Promise<{ habit: RoutineHabit; day: NonNullable<RoutineRead['day']> }> {
     await RoutineExecution.createIndexes();

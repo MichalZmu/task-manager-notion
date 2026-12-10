@@ -2,8 +2,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { authenticateToken } from '../middleware/auth.js';
 import type { AuthenticatedRequest } from '../types/authenticated-request.js';
-import { routineCompleteSchema, routineCreateSchema, routineDeleteSchema, routineIdSchema, routineUpdateSchema } from '../services/routines-contract.js';
-import { completeRoutineHabit, createRoutine, deleteRoutine, getRoutines, RoutineCompletionConflictError, RoutineNotFoundError, RoutinesIntegrationMissingError, RoutinesUpstreamError, updateRoutine } from '../services/routines.js';
+import { routineCompleteSchema, routineCreateSchema, routineDeleteSchema, routineIdSchema, routineOrderSchema, routineUpdateSchema } from '../services/routines-contract.js';
+import { completeRoutineHabit, createRoutine, deleteRoutine, getRoutines, reorderRoutines, RoutineCompletionConflictError, RoutineNotFoundError, RoutinesIntegrationMissingError, RoutinesUpstreamError, updateRoutine } from '../services/routines.js';
 import { RoutineHabitIneligibleError, RoutinesContextChangedError } from '../services/routines-habitica.js';
 
 export const routinesRouter = Router();
@@ -34,6 +34,7 @@ function endpoint(handler: (owner: string, request: import('express').Request) =
 
 routinesRouter.get('/', endpoint(owner => getRoutines(owner)));
 routinesRouter.post('/', endpoint((owner, request) => createRoutine(owner, routineCreateSchema.parse(request.body))));
+routinesRouter.put('/order', endpoint((owner, request) => reorderRoutines(owner, routineOrderSchema.parse(request.body))));
 routinesRouter.put('/:routineId', endpoint((owner, request) => updateRoutine(owner,
     routineIdSchema.parse(request.params.routineId), routineUpdateSchema.parse(request.body))));
 routinesRouter.delete('/:routineId', endpoint((owner, request) => {

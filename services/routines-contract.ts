@@ -8,6 +8,11 @@ export const routineCreateSchema = z.object({
 export const routineUpdateSchema = routineCreateSchema;
 export const routineDeleteSchema = z.object({ habiticaUserId: z.uuid() }).strict();
 export const routineIdSchema = z.string().regex(/^[a-f\d]{24}$/i);
+export const routineOrderSchema = z.object({
+    habiticaUserId: z.uuid(),
+    routineIds: z.array(routineIdSchema.toLowerCase()).refine(ids => new Set(ids).size === ids.length),
+}).strict();
+export type RoutineOrderInput = z.infer<typeof routineOrderSchema>;
 export const routineCompleteSchema = z.object({
     habiticaUserId: z.uuid(), dayId: z.string().datetime(), operationId: z.uuid(),
 }).strict();

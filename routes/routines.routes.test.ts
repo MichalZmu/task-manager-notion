@@ -21,6 +21,24 @@ const upstream = async (url: any) => String(url).endsWith('/user?userFields=pref
     ? Response.json({ success: true, data: { preferences: {} } })
     : Response.json({ success: true, data: [{ id: habitId, text: 'Walk', type: 'habit', userId: account, up: true }] });
 
+test('routine order route validates the body and persists only the authenticated account order', async t => {
+    t.mock.method(User, 'exists', async () => true);
+    t.mock.method(User, 'findById', () => userQuery());
+    t.mock.method(Routine, 'find', () => query([{ _id: routineId }]));
+    const update = t.mock.method(User, 'updateOne', async () => ({ matchedCount: 1 }));
+    const body = { habiticaUserId: account, routineIds: [routineId] };
+    const result = await invoke('put', '/order', { body });
+    assert.equal(result.statusCode, 200);
+    assert.deepEqual(result.body, { routineIds: [routineId] });
+    assert.equal(result.headers['Cache-Control'], 'no-store');
+    for (const routineIds of [[routineId, routineId], ['bad-id'], [1]]) {
+        assert.equal((await invoke('put', '/order', { body: { ...body, routineIds } })).statusCode, 400);
+    }
+    assert.equal((await invoke('put', '/order', { body: { ...body, routineIds: [] } })).statusCode, 409);
+    assert.equal((await invoke('put', '/order', { user: undefined, body })).statusCode, 401);
+    assert.equal(update.mock.callCount(), 1);
+});
+
 test('routines router handles authenticated read and CRUD with no-store responses', async t => {
     t.mock.method(User, 'findById', () => userQuery());
     t.mock.method(User, 'exists', async () => true);

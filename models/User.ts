@@ -18,6 +18,7 @@ interface IUser extends Document {
     termsAcceptedAt?: Date;
     habiticaApiKey?: string;
     habiticaUserId?: string;
+    routineOrders?: Map<string, string[]>;
     goals?: { dailyTarget: number | null; todoTarget: number | null; focusMinutesTarget: number | null; consistencyDaysTarget: number | null };
     statisticsLayout?: StatisticsLayout;
     dayPriorities?: DayPriority[];
@@ -40,6 +41,7 @@ const userSchema = new Schema<IUser>({
     termsAcceptedAt: Date,
     habiticaApiKey: { type: String },
     habiticaUserId: { type: String },
+    routineOrders: { type: Map, of: [String], default: undefined },
     goals: {
         dailyTarget: { type: Number, default: null },
         todoTarget: { type: Number, default: null },

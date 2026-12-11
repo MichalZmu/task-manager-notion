@@ -1,3 +1,5 @@
+import { aiEndpoint } from '../services/ai-http.js';
+import { readAiSource } from '../services/ai-source.js';
 import { Request, RequestHandler, Router } from 'express';
 import { z } from 'zod';
 import { AuthenticatedRequest } from '../types/authenticated-request.js';
@@ -28,3 +30,5 @@ progressRouter.get('/', endpoint((owner, taskId, req) => readProgress(owner, tas
 progressRouter.post('/', endpoint((owner, taskId, req) => createProgress(owner, taskId, progressCreateSchema.parse(req.body))));
 progressRouter.put('/:entryId', endpoint((owner, taskId, req) => updateProgress(owner, taskId, progressIdSchema.parse(req.params.entryId), progressEntrySchema.parse(req.body))));
 progressRouter.delete('/:entryId', endpoint((owner, taskId, req) => deleteProgress(owner, taskId, progressIdSchema.parse(req.params.entryId))));
+
+progressRouter.get('/:entryId', aiEndpoint((owner, req) => readAiSource(owner, z.string().uuid().parse(req.params.taskId), progressIdSchema.parse(req.params.entryId))));

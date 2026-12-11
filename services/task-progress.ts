@@ -8,7 +8,7 @@ import { journalMutation } from './ai-invalidation.js';
 export class ProgressEntryNotFound extends Error {}
 export class ProgressConflict extends Error {}
 
-function publicEntry(entry: any) {
+export function publicEntry(entry: any) {
     return { id: String(entry._id), workDate: entry.workDate, description: entry.description,
         durationMinutes: entry.durationMinutes ?? null, createdAt: new Date(entry.createdAt).toISOString(),
         updatedAt: new Date(entry.updatedAt).toISOString() };

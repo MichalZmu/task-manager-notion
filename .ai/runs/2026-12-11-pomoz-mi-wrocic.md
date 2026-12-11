@@ -37,7 +37,7 @@ Companion PR: https://github.com/MichalZmu/task-manager-notion-frontend/pull/4
 
 ### Phase P3: Generowanie i UI
 
-- [ ] P3.1 OpenAI adapter and claim/finalize
+- [x] P3.1 OpenAI adapter and claim/finalize — 64639a9
 - [ ] P3.2 Concurrency and failure integration coverage
 - [ ] P3.3 Settings, journal UI and static demo
 

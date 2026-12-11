@@ -6,6 +6,7 @@ const schema = new Schema({
     keyRevision: { type: Number, default: 0 },
     integrationEpoch: { type: Number, default: 0 },
     key: { type: Schema.Types.Mixed, default: null, select: false },
+    keyUpdatedAt: { type: Date, default: null },
     activeGeneration: { type: Schema.Types.Mixed, default: null },
     hour: { type: Schema.Types.Mixed, default: null },
     day: { type: Schema.Types.Mixed, default: null },

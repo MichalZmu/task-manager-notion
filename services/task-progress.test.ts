@@ -47,3 +47,16 @@ test('progress validates calendar dates, optional minutes, ownership fields and 
     assert.deepEqual(progressQuerySchema.parse({ cursor: encodeProgressCursor(cursor) }).cursor, cursor);
     assert.equal(progressQuerySchema.safeParse({ cursor: 'invalid' }).success, false);
 });
+
+test('journal deletion preserves its receipt and checks the complete owner/integration/task scope', async t => {
+    const { TaskProgressEntry } = await import('../models/TaskProgressEntry.js');
+    const { deleteProgress } = await import('./task-progress.js');
+    t.mock.method(User, 'findById', async () => credentials);
+    t.mock.method(globalThis, 'fetch', async () => json(task));
+    const entryId = '000000000000000000000001';
+    t.mock.method(TaskProgressEntry, 'findOneAndDelete', async (filter: any) => {
+        assert.deepEqual(filter, { owner: 'owner', habiticaUserId: credentials.habiticaUserId, taskId, _id: entryId });
+        return { _id: entryId } as any;
+    });
+    assert.deepEqual(await deleteProgress('owner', taskId, entryId), { id: entryId });
+});

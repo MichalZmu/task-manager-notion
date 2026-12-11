@@ -31,7 +31,7 @@ Companion PR: https://github.com/MichalZmu/task-manager-notion-frontend/pull/4
 
 ### Phase P2: Kontekst i ochrona danych
 
-- [ ] P2.1 Transactional journal and Habitica invalidation
+- [x] P2.1 Transactional journal and Habitica invalidation — a91866f
 - [ ] P2.2 Detailed Habitica context and source entry
 - [ ] P2.3 Saved result reads, deletion and freshness
 

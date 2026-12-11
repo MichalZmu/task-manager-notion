@@ -21,7 +21,7 @@ Cross-repository backend and frontend changes per Source doc. No deployment, no 
 ### Phase P1: Bezpieczna podstawa OFF
 
 - [x] P1.1 Characterize existing journal and Habitica settings — 229440b
-- [ ] P1.2 Models, transactions, indexes and configuration
+- [x] P1.2 Models, transactions, indexes and configuration — ecd5c16
 - [ ] P1.3 Encrypted user credentials and settings endpoints
 
 ### Phase P2: Kontekst i ochrona danych

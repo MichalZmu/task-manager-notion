@@ -19,7 +19,19 @@ nock('https://habitica.com').persist().get('/api/v3/tasks/user').query(true)
   .reply(200, { success: true, data: [] });
 nock('https://habitica.com').persist().get('/api/v3/tags').reply(200, { success: true, data: [] });
 nock('https://habitica.com').persist().get('/api/v3/user').query(true)
-  .reply(200, { success: true, data: { id: 'e2e-habitica', preferences: {} } });
+  .reply(200, { success: true, data: { id: '11111111-1111-4111-8111-111111111111', preferences: {} } });
+// Controlled providers only; all other external traffic remains blocked.
+nock('https://habitica.com').persist().get('/api/v3/tasks/22222222-2222-4222-8222-222222222222')
+  .reply(200, { success: true, data: { id: '22222222-2222-4222-8222-222222222222', type: 'todo',
+    userId: '11111111-1111-4111-8111-111111111111', text: 'Projekt powrotu E2E', notes: 'Sprawdź wyniki próby.', completed: false } });
+nock('https://api.openai.com').persist().post('/v1/responses').reply(200, async request => {
+  const body = await request.json();
+  const input = JSON.parse(body.input);
+  return { status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify({
+    facts: [{ text: input.entries.at(-1).description, sourceRefs: [{ type: 'entry', entryId: input.entries.at(-1).id }] }],
+    openItems: [], nextStep: { text: 'Sprawdź wyniki próby.', sourceRefs: [{ type: 'task' }] }, limitations: [],
+  }) }] }] };
+});
 nock('https://api.notion.com').persist().post(/.*/)
   .reply(200, { object: 'list', results: [], has_more: false, next_cursor: null });
 // OAuth is unavailable in this offline fixture; password authentication remains real.

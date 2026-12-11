@@ -5,7 +5,8 @@ import { TaskProgressEntry } from '../models/TaskProgressEntry.js';
 import { TaskResumptionState } from '../models/TaskResumptionState.js';
 import { mockAiStore } from '../testing/ai-fixtures.js';
 import { query, response } from '../testing/unit-fixtures.js';
-import { readAiSource } from './ai-source.js';
+import { taskResumptionRouter } from '../routes/task-resumption.routes.js';
+import { readAiSource, readAiTaskSource } from './ai-source.js';
 import { ownedAiTask } from './ai-task.js';
 import { progressRouter } from '../routes/task-progress.routes.js';
 
@@ -22,6 +23,11 @@ test('AI source reads a single entry through owner, integration and task scope e
         return query({ _id: entryId, workDate: '2026-12-11', description: 'Source text', createdAt: new Date(), updatedAt: new Date() });
     });
     assert.equal((await readAiSource('owner', id, entryId)).entry.description, 'Source text');
+    assert.deepEqual(await readAiTaskSource('owner', id), { task: { name: 'Task', notes: '' } });
+    const taskRoute = (taskResumptionRouter as any).stack.find((l: any) => l.route?.path === '/task').route;
+    const taskResponse = response();
+    await taskRoute.stack.at(-1).handle({ user: { userId: 'owner' }, params: { taskId: id } }, taskResponse);
+    assert.equal(taskResponse.body.task.name, 'Task');
     const route = (progressRouter as any).stack.find((l: any) => l.route?.path === '/:entryId' && l.route.methods.get).route;
     const res = response();
     await route.stack.at(-1).handle({ user: { userId: 'owner' }, params: { taskId: id, entryId } }, res);

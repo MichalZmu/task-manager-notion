@@ -11,8 +11,8 @@ test('AI readiness CLI requires an explicit database and disconnects on success 
     t.mock.method(mongoose, 'connect', async () => mongoose);
     const disconnect = t.mock.method(mongoose, 'disconnect', async () => {});
     t.mock.method(console, 'log', () => {});
-    t.mock.method(AiAccountState, 'init', async () => AiAccountState);
-    t.mock.method(TaskResumptionState, 'init', async () => TaskResumptionState);
+    t.mock.method(AiAccountState, 'createIndexes', async () => []);
+    t.mock.method(TaskResumptionState, 'createIndexes', async () => []);
     t.mock.method(AiAccountState, 'updateOne', async () => ({}) as any);
     t.mock.method(AiAccountState, 'findOneAndUpdate', () => query({}));
     t.mock.method(TaskResumptionState, 'findOneAndUpdate', () => query({}));

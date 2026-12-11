@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { createFrontendServer } from './static-server.mjs';
 import { run, startProcess, stopProcess, waitFor } from './support.mjs';
@@ -23,7 +23,9 @@ await mkdir(artifacts, { recursive: true });
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => /^(PATH|HOME|TMPDIR|TEMP|TMP|SystemRoot|CHROME_BIN|AGENT_BROWSER_EXECUTABLE_PATH)$/.test(key)));
 Object.assign(env, { NODE_ENV: 'test', DOTENV_CONFIG_PATH: resolve(artifacts, 'nonexistent.env'), E2E_BACKEND_DIR: backend,
   JWT_SECRET: randomUUID(), NOTION_KEY: 'secret_e2e_unused', NOTION_DATABASE_ID: '00000000-0000-4000-8000-000000000000',
-  GOOGLE_CLIENT_ID: '', PUBLIC_DOCUMENTS_ENABLED: 'false' });
+  GOOGLE_CLIENT_ID: '', PUBLIC_DOCUMENTS_ENABLED: 'false', AI_RESUMPTION_ENABLED: 'true',
+  AI_RESUMPTION_MODEL: 'isolated-e2e-model', AI_RESUMPTION_ACTIVE_KEY_ID: 'e2e',
+  AI_RESUMPTION_KEYRING: JSON.stringify({ e2e: randomBytes(32).toString('base64') }) });
 const versions = {};
 for (const [name, directory] of Object.entries({ backend, frontend })) {
   versions[name] = { directory, sha: await run('git', ['rev-parse', 'HEAD'], { cwd: directory }) };

@@ -11,6 +11,9 @@ Implement task resumption with private user OpenAI key, saved sourced summaries 
 ## Scope
 Cross-repository backend and frontend changes per Source doc. No deployment, no automatic merge, no real user key required for tests. Companion PR is tracked separately.
 
+## Implementation clarification
+GET /api/habitica/tasks/:taskId/resumption/task provides the live task description as an authorized source without widening ProgressPage. It is an additive detail of the spec source-opening requirement, covered by ai-source.test.ts. Readiness creates indexes explicitly when autoIndex:false.
+
 ## Risks
 100% full-source coverage required. Mongo replica set required for transaction paths. Manual model-quality pilot requires user data/key and is an enablement gate, not permission to contact OpenAI in tests.
 

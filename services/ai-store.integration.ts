@@ -10,8 +10,10 @@ import { ensureAiTask, withAiAccount } from './ai-store.js';
 test('AI readiness probes, unique scopes, rollback and a persistent account fence use actual transactions', async t => {
     const mongo = await MongoMemoryReplSet.create({ replSet: { count: 1, ip: '127.0.0.1' } });
     t.after(async () => { await mongoose.disconnect(); await mongo.stop(); });
-    await mongoose.connect(mongo.getUri());
+    await mongoose.connect(mongo.getUri(), { autoIndex: false });
     assert.deepEqual(await prepareAiResumption(), { indexes: 'ready', transactions: 'ready' });
+    assert.ok((await AiAccountState.collection.indexes()).some(index => index.unique && index.key.owner === 1));
+    assert.ok((await TaskResumptionState.collection.indexes()).some(index => index.unique && index.key.taskId === 1));
     assert.equal(await AiAccountState.countDocuments(), 0);
     assert.equal(await TaskResumptionState.countDocuments(), 0);
     const owner = String(new mongoose.Types.ObjectId());

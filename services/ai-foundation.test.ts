@@ -81,8 +81,8 @@ test('AI store serializes account mutations through a persistent fence and scope
 
 test('AI index readiness cleans the private probe on success and transaction failure', async t => {
     const { prepareAiResumption } = await import('./ai-indexes.js');
-    t.mock.method(AiAccountState, 'init', async () => AiAccountState);
-    t.mock.method(TaskResumptionState, 'init', async () => TaskResumptionState);
+    t.mock.method(AiAccountState, 'createIndexes', async () => []);
+    t.mock.method(TaskResumptionState, 'createIndexes', async () => []);
     t.mock.method(AiAccountState, 'updateOne', async () => ({}) as any);
     t.mock.method(AiAccountState, 'findOneAndUpdate', () => query({}));
     t.mock.method(TaskResumptionState, 'findOneAndUpdate', () => query({}));

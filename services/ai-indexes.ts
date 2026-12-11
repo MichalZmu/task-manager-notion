@@ -5,7 +5,7 @@ import { ensureAiTask, withAiAccount } from './ai-store.js';
 
 // Probe only a new, random scope; never inspect user content.
 export async function prepareAiResumption() {
-    await Promise.all([AiAccountState.init(), TaskResumptionState.init()]);
+    await Promise.all([AiAccountState.createIndexes(), TaskResumptionState.createIndexes()]);
     const owner = String(new Types.ObjectId());
     try {
         await withAiAccount(owner, async (_account, session) => {

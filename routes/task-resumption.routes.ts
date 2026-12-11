@@ -1,3 +1,4 @@
+import { readAiTaskSource } from '../services/ai-source.js';
 import { generateAiResumption } from '../services/ai-generate.js';
 import { Router } from 'express';
 import { z } from 'zod';
@@ -9,3 +10,5 @@ taskResumptionRouter.get('/', aiEndpoint((owner, req) => readAiResumption(owner,
 taskResumptionRouter.delete('/', aiEndpoint((owner, req) => deleteAiResumption(owner, z.string().uuid().parse(req.params.taskId)), 204));
 
 taskResumptionRouter.post('/', aiEndpoint((owner, req) => generateAiResumption(owner, z.string().uuid().parse(req.params.taskId), z.object({ operationId: z.string().uuid() }).strict().parse(req.body).operationId)));
+
+taskResumptionRouter.get('/task', aiEndpoint((owner, req) => readAiTaskSource(owner, z.string().uuid().parse(req.params.taskId))));

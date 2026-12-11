@@ -14,3 +14,11 @@ export async function readAiSource(owner: string, taskId: string, entryId: strin
         return { entry: publicEntry(entry) };
     });
 }
+
+export async function readAiTaskSource(owner: string, taskId: string) {
+    const { scope, task } = await ownedAiTask(owner, taskId);
+    return withAiAccount(owner, async (_account, session) => {
+        await requireAiScope(scope, session);
+        return { task: { name: task.name, notes: task.notes } };
+    });
+}

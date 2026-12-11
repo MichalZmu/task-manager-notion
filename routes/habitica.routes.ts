@@ -1,3 +1,4 @@
+import { taskResumptionRouter } from './task-resumption.routes.js';
 import { collectCompletion } from '../services/task-operation.js';
 import { progressRouter } from './task-progress.routes.js';
 import { historyRouter } from './history.routes.js';
@@ -15,6 +16,7 @@ import { habiticaTodoSchema } from "../services/habitica-todo-contract.js";
 export const statsRouter = Router();
 statsRouter.use(historyRouter);
 statsRouter.use('/tasks/:taskId/progress', authenticateToken, progressRouter);
+statsRouter.use('/tasks/:taskId/resumption', authenticateToken, taskResumptionRouter);
 
 const dailyQuerySchema = z.object({
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),

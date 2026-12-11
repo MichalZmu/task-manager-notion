@@ -1,3 +1,4 @@
+import { mockAiStore } from '../testing/ai-fixtures.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { User } from '../models/User.js';
@@ -10,12 +11,13 @@ const credentials = {
 };
 
 test('Habitica settings preserve the public contract and never expose the stored key', async t => {
+    mockAiStore(t);
     t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ success: true, data: { id: credentials.habiticaUserId } })));
     t.mock.method(User, 'exists', async () => null);
     const write = t.mock.method(User, 'findByIdAndUpdate', async (owner: any, update: any, options: any) => {
         assert.equal(owner, 'owner');
         assert.deepEqual(update, { $set: credentials });
-        assert.deepEqual(options, { new: true, runValidators: true });
+        assert.equal(options.new, true); assert.equal(options.runValidators, true); assert.ok(options.session);
         return credentials as any;
     });
     const res = response();
@@ -26,6 +28,7 @@ test('Habitica settings preserve the public contract and never expose the stored
 });
 
 test('invalid, unverified and conflicting Habitica settings do not update the account', async t => {
+    mockAiStore(t);
     const write = t.mock.method(User, 'findByIdAndUpdate', async () => { throw new Error('must not write'); });
     const fetch = t.mock.method(globalThis, 'fetch', async () => new Response('{}', { status: 401 }));
     const exists = t.mock.method(User, 'exists', async () => ({ _id: 'another' }) as any);

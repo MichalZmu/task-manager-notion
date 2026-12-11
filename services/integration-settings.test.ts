@@ -1,3 +1,4 @@
+import { mockAiStore } from '../testing/ai-fixtures.js';
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { User } from "../models/User.js";
@@ -20,6 +21,7 @@ async function invoke(handler: typeof getHabiticaSettings, req: any = request) {
 }
 
 test("integration settings check session, existence, uniqueness, provider identity and storage failure paths", async (t) => {
+    mockAiStore(t);
   const account = { habiticaUserId: id, habiticaApiKey: key };
   const read = t.mock.method(User, "findById", async () => account as any);
   const conflict = t.mock.method(User, "exists", async () => null);

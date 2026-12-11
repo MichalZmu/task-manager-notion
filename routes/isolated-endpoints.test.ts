@@ -1,3 +1,4 @@
+import { mockAiStore } from '../testing/ai-fixtures.js';
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { User } from "../models/User.js";
@@ -43,6 +44,7 @@ async function invoke(
 }
 
 test("day-plan routes return real service results and distinguish validation, missing account and integration failures", async (t) => {
+    mockAiStore(t);
   const read = t.mock.method(User, "findById", () =>
     query({
       dayPriorities: [],
@@ -93,6 +95,7 @@ test("day-plan routes return real service results and distinguish validation, mi
 });
 
 test("progress HTTP contracts authenticate, validate and map service errors without losing unavailable-task context", async (t) => {
+    mockAiStore(t);
   t.mock.method(User, "findById", () =>
     query({ habiticaUserId: "habitica", habiticaApiKey: "key" }),
   );
@@ -158,6 +161,7 @@ test("progress HTTP contracts authenticate, validate and map service errors with
 });
 
 test("focus endpoints report absent owner and all controlled errors, and choose the default summary date", async (t) => {
+    mockAiStore(t);
   const read = t.mock.method(FocusSession, "findOne", () => query(null));
   t.mock.method(FocusSession, "find", () => query([]));
   assert.equal(
@@ -198,6 +202,7 @@ test("focus endpoints report absent owner and all controlled errors, and choose 
 });
 
 test("legacy settings endpoint encrypts keys and reports missing users and failed writes", async (t) => {
+    mockAiStore(t);
   const write = t.mock.method(
     User,
     "findOneAndUpdate",

@@ -18,7 +18,7 @@
     "google:indexes:production": "node dist/scripts/prepare-google-indexes.js",
     "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint . --fix",
-    "test:unit": "node --import ./testing/test-environment.mjs --import tsx --test services/*.test.ts routes/*.test.ts",
+    "test:unit": "node --import ./testing/test-environment.mjs --import tsx --test services/*.test.ts routes/*.test.ts controllers/*.test.ts",
     "test:coverage": "c8 npm run test:unit && npm run test:secrets",
     "test:e2e": "node testing/e2e/run.mjs",
     "test:env": "node testing/e2e/run.mjs --serve",

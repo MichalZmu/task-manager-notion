@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import mongoose from 'mongoose';
+import { AiAccountState } from '../models/AiAccountState.js';
+import { TaskResumptionState } from '../models/TaskResumptionState.js';
+import { query } from '../testing/unit-fixtures.js';
+
+test('AI readiness CLI requires an explicit database and disconnects on success and failure', async t => {
+    const previous = process.env.MONGO_URI;
+    t.after(() => { if (previous === undefined) delete process.env.MONGO_URI; else process.env.MONGO_URI = previous; });
+    t.mock.method(mongoose, 'connect', async () => mongoose);
+    const disconnect = t.mock.method(mongoose, 'disconnect', async () => {});
+    t.mock.method(console, 'log', () => {});
+    t.mock.method(AiAccountState, 'init', async () => AiAccountState);
+    t.mock.method(TaskResumptionState, 'init', async () => TaskResumptionState);
+    t.mock.method(AiAccountState, 'updateOne', async () => ({}) as any);
+    t.mock.method(AiAccountState, 'findOneAndUpdate', () => query({}));
+    t.mock.method(TaskResumptionState, 'findOneAndUpdate', () => query({}));
+    t.mock.method(TaskResumptionState, 'deleteMany', async () => ({}) as any);
+    t.mock.method(AiAccountState, 'deleteOne', async () => ({}) as any);
+    const transaction = t.mock.method(AiAccountState.db, 'transaction', async (fn: any) => fn({}));
+    delete process.env.MONGO_URI;
+    let path = '../scripts/prepare-ai-resumption.ts?missing';
+    await assert.rejects(import(path), /Set MONGO_URI/);
+    process.env.MONGO_URI = 'mongodb://127.0.0.1:1/unit-test';
+    path = '../scripts/prepare-ai-resumption.ts?success';
+    await import(path);
+    assert.equal(disconnect.mock.callCount(), 1);
+    transaction.mock.mockImplementation(async () => { throw new Error('transaction unavailable'); });
+    path = '../scripts/prepare-ai-resumption.ts?failure';
+    await assert.rejects(import(path), /transaction unavailable/);
+    assert.equal(disconnect.mock.callCount(), 2);
+});

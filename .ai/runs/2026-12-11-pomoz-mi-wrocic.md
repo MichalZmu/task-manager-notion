@@ -1,0 +1,43 @@
+# Pomóż mi wrócić — task-manager-notion
+
+Source doc: .ai/specs/2026-12-11-pomoz-mi-wrocic.md
+Status: in-progress
+Claim-Run: b334951b-0593-475d-95b4-8a7628c9a7a5
+Engine: om-auto-create-pr (steps: 12, --loop: no)
+
+## Goal
+Implement task resumption with private user OpenAI key, saved sourced summaries and transactional invalidation.
+
+## Scope
+Cross-repository backend and frontend changes per Source doc. No deployment, no automatic merge, no real user key required for tests. Companion PR is tracked separately.
+
+## Risks
+100% full-source coverage required. Mongo replica set required for transaction paths. Manual model-quality pilot requires user data/key and is an enablement gate, not permission to contact OpenAI in tests.
+
+## Progress
+
+> Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
+
+### Phase P1: Bezpieczna podstawa OFF
+
+- [ ] P1.1 Characterize existing journal and Habitica settings
+- [ ] P1.2 Models, transactions, indexes and configuration
+- [ ] P1.3 Encrypted user credentials and settings endpoints
+
+### Phase P2: Kontekst i ochrona danych
+
+- [ ] P2.1 Transactional journal and Habitica invalidation
+- [ ] P2.2 Detailed Habitica context and source entry
+- [ ] P2.3 Saved result reads, deletion and freshness
+
+### Phase P3: Generowanie i UI
+
+- [ ] P3.1 OpenAI adapter and claim/finalize
+- [ ] P3.2 Concurrency and failure integration coverage
+- [ ] P3.3 Settings, journal UI and static demo
+
+### Phase P4: Dostarczenie
+
+- [ ] P4.1 Full validation and companion E2E
+- [ ] P4.2 Operator docs and quality pilot handoff
+- [ ] P4.3 Archive capability Delta

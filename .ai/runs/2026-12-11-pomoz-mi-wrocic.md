@@ -33,7 +33,7 @@ Companion PR: https://github.com/MichalZmu/task-manager-notion-frontend/pull/4
 
 - [x] P2.1 Transactional journal and Habitica invalidation — a91866f
 - [x] P2.2 Detailed Habitica context and source entry — b83799d
-- [ ] P2.3 Saved result reads, deletion and freshness
+- [x] P2.3 Saved result reads, deletion and freshness — 21eac48
 
 ### Phase P3: Generowanie i UI
 

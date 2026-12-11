@@ -16,13 +16,18 @@ Cross-repository backend and frontend changes per Source doc. No deployment, no 
 
 ## Progress
 
+PR: #2
+Claim-Lock-SHA: 95ca9bca5f916f5b13672b702b7ad5fb71193aec
+Claim-Comment: 7626619657
+Companion PR: https://github.com/MichalZmu/task-manager-notion-frontend/pull/4
+
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 
 ### Phase P1: Bezpieczna podstawa OFF
 
 - [x] P1.1 Characterize existing journal and Habitica settings — 229440b
 - [x] P1.2 Models, transactions, indexes and configuration — ecd5c16
-- [ ] P1.3 Encrypted user credentials and settings endpoints
+- [x] P1.3 Encrypted user credentials and settings endpoints — 538218b
 
 ### Phase P2: Kontekst i ochrona danych
 

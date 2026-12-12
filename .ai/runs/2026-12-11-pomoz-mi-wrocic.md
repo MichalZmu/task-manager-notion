@@ -1,7 +1,7 @@
 # Pomóż mi wrócić — task-manager-notion
 
 Source doc: .ai/specs/2026-12-11-pomoz-mi-wrocic.md
-Status: in-progress
+Status: complete
 Claim-Run: b334951b-0593-475d-95b4-8a7628c9a7a5
 Engine: om-auto-create-pr (steps: 12, --loop: no)
 
@@ -42,10 +42,16 @@ Companion PR: https://github.com/MichalZmu/task-manager-notion-frontend/pull/4
 
 - [x] P3.1 OpenAI adapter and claim/finalize — 64639a9
 - [x] P3.2 Concurrency and failure integration coverage — c3ff65c
-- [ ] P3.3 Settings, journal UI and static demo
+- [x] P3.3 Settings, journal UI and static demo — frontend 7ab5d4f
 
 ### Phase P4: Dostarczenie
 
-- [ ] P4.1 Full validation and companion E2E
-- [ ] P4.2 Operator docs and quality pilot handoff
-- [ ] P4.3 Archive capability Delta
+- [x] P4.1 Full validation and companion E2E — 83a72b7
+- [x] P4.2 Operator docs and quality pilot handoff — 83a72b7
+- [x] P4.3 Archive capability Delta — 83a72b7
+
+## Delivery evidence
+
+All configured local validation passed: check, lint, test:coverage (all source files, 100% in every metric), test:integration, build, test:infra. Companion full-API browser scenario passed with temporary MongoDB replica set and mocked external providers; standalone demo passed with HTTP blocked. Operator runbook and living capability Delta are archived in this PR. No real OpenAI quality pilot was run; its documented handoff remains the enablement gate and production generation stays OFF.
+
+Implementation is complete. Draft PR and needs-qa are retained by explicit operator preference. Independent maintainer review, human QA and the real-model pilot are delivery/enablement gates, not silently granted by this run. Hosted CI and read-only visual evidence are reported on the PR.

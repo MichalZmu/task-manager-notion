@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { User } from '../models/User.js';
+import { persistHabiticaCredentials } from '../services/ai-invalidation.js';
 import { AuthenticatedRequest } from '../types/authenticated-request.js';
 const credentials = z.object({ habiticaUserId: z.string().trim().uuid(), habiticaApiKey: z.string().trim().uuid() }).strict();
 async function verify(id: string, key: string) {
@@ -22,7 +23,7 @@ export const updateHabiticaSettings = async (req: Request, res: Response) => {
     try {
         if (await User.exists({ habiticaUserId: parsed.data.habiticaUserId, _id: { $ne: owner } }))
             return res.status(409).json({ error: 'To konto Habitica jest już przypisane. Wymagane wyjaśnienie powiązania.' });
-        const user = await User.findByIdAndUpdate(owner, { $set: parsed.data }, { new: true, runValidators: true });
+        const user = await persistHabiticaCredentials(owner, parsed.data);
         if (!user) return res.status(404).json({ error: 'Nie znaleziono konta.' });
         return res.json({ message: 'Potwierdzono i zapisano integrację.', integration: { configured: true, state: 'connected', habiticaUserId: user.habiticaUserId } });
     } catch (error: any) {

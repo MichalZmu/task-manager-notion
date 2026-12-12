@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "baseBranch": "main",
+  "tracker": "github",
+  "browser": {
+    "provider": "agent-browser"
+  },
+  "labels": {
+    "enabled": true,
+    "pipeline": [
+      "review",
+      "changes-requested",
+      "qa",
+      "qa-failed",
+      "merge-queue",
+      "blocked",
+      "do-not-merge"
+    ],
+    "category": [
+      "bug",
+      "feature",
+      "refactor",
+      "security",
+      "dependencies",
+      "documentation"
+    ],
+    "meta": [
+      "needs-qa",
+      "skip-qa",
+      "qa-approved",
+      "qa-self-verified",
+      "in-progress",
+      "ci-monitoring",
+      "claim-reset"
+    ],
+    "priority": [
+      "priority-low",
+      "priority-medium",
+      "priority-high",
+      "priority-extreme"
+    ],
+    "risk": [
+      "risk-low",
+      "risk-medium",
+      "risk-high"
+    ]
+  },
+  "qaGate": true,
+  "qaGateLabel": "needs-qa",
+  "qaReadyLabel": null,
+  "automerge": {
+    "label": "automerge",
+    "mode": "prepare-to-merge",
+    "requireIndependentReview": false,
+    "defaultToHumanQa": true,
+    "humanOnlyLabels": [],
+    "humanOnlyAuthors": [],
+    "complexQa": "always"
+  },
+  "engine": {
+    "loopStepThreshold": 20,
+    "executorTier": "standard",
+    "stepReview": "final"
+  },
+  "paths": {
+    "runs": ".ai/runs",
+    "analysis": ".ai/analysis",
+    "specs": ".ai/specs",
+    "dataModel": ".ai/data-model",
+    "scripts": ".ai/scripts",
+    "qa": ".ai/qa"
+  },
+  "reviewChecklist": null,
+  "validation": {
+    "commands": [
+      "npm run check",
+      "npm run lint",
+      "npm run test:coverage",
+      "npm run test:integration",
+      "npm run build",
+      "npm run test:infra"
+    ]
+  }
+}

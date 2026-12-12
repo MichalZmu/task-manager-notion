@@ -4,17 +4,20 @@ import { randomUUID } from 'node:crypto';
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { User } from '../models/User.js';
 import { TaskProgressEntry } from '../models/TaskProgressEntry.js';
 import { FocusSession } from '../models/FocusSession.js';
+import { AiAccountState } from '../models/AiAccountState.js';
+import { TaskResumptionState } from '../models/TaskResumptionState.js';
 import { statsRouter } from '../routes/habitica.routes.js';
 
 test('progress API persists CRUD, isolates accounts, paginates equal dates and gates removed tasks', async t => {
     process.env.JWT_SECRET = 'progress-integration-test';
-    const mongo = await MongoMemoryServer.create({ instance: { ip: '127.0.0.1' } });
+    const mongo = await MongoMemoryReplSet.create({ replSet: { count: 1, ip: '127.0.0.1' } });
     t.after(async () => { await mongoose.disconnect(); await mongo.stop(); });
     await mongoose.connect(mongo.getUri());
+    await Promise.all([AiAccountState.init(), TaskResumptionState.init()]);
     const owner = await User.create({ email: 'progress@example.test', password: 'hash', habiticaUserId: 'habitica-one', habiticaApiKey: 'test-key' });
     const other = await User.create({ email: 'other@example.test', password: 'hash', habiticaUserId: 'habitica-two', habiticaApiKey: 'other-key' });
     const taskId = randomUUID();

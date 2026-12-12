@@ -1,3 +1,4 @@
+import { mockAiStore } from '../testing/ai-fixtures.js';
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import jwt from "jsonwebtoken";
@@ -382,6 +383,7 @@ test("To Do creation reads account options and writes the ordered checklist thro
   assert.equal(payloads.length, 2);
 });
 test("integration validation/timeout/account mismatch preserve the prior credentials, and status never returns a key", async (t) => {
+  mockAiStore(t);
   t.mock.method(User, "exists", async (filter: any) =>
     "$or" in filter ? ({ _id: A } as any) : null,
   );

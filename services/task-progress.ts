@@ -3,11 +3,12 @@ import { TaskProgressEntry } from '../models/TaskProgressEntry.js';
 import { getOwnedHabiticaTodo } from './habitica.js';
 import { encodeProgressCursor, ProgressInput, progressQuerySchema } from './task-progress-contract.js';
 import { z } from 'zod';
+import { journalMutation } from './ai-invalidation.js';
 
 export class ProgressEntryNotFound extends Error {}
 export class ProgressConflict extends Error {}
 
-function publicEntry(entry: any) {
+export function publicEntry(entry: any) {
     return { id: String(entry._id), workDate: entry.workDate, description: entry.description,
         durationMinutes: entry.durationMinutes ?? null, createdAt: new Date(entry.createdAt).toISOString(),
         updatedAt: new Date(entry.updatedAt).toISOString() };
@@ -32,30 +33,30 @@ export async function readProgress(owner: string, taskId: string, query: z.infer
 export async function createProgress(owner: string, taskId: string, input: ProgressInput & { operationId: string }) {
     const { scope } = await context(owner, taskId);
     await TaskProgressEntry.init();
-    const key = { ...scope, operationId: input.operationId };
-    let row = await TaskProgressEntry.findOne(key);
-    if (!row) {
-        try { row = await TaskProgressEntry.create({ ...scope, ...input }); }
-        catch (error: any) {
-            if (error?.code !== 11000) throw error;
-            row = await TaskProgressEntry.findOne(key);
-            if (!row) throw error;
+    return journalMutation(scope, 'edit', async session => {
+        const key = { ...scope, operationId: input.operationId };
+        let row = await TaskProgressEntry.findOne(key, null, { session });
+        const changed = !row;
+        if (!row) [row] = await TaskProgressEntry.create([{ ...scope, ...input }], { session });
+        if (row.workDate !== input.workDate || row.description !== input.description || row.durationMinutes !== input.durationMinutes) {
+            throw new ProgressConflict('Ten wpis został już zapisany. Odśwież historię przed dodaniem kolejnego.');
         }
-    }
-    if (row.workDate !== input.workDate || row.description !== input.description || row.durationMinutes !== input.durationMinutes) {
-        throw new ProgressConflict('Ten wpis został już zapisany. Odśwież historię przed dodaniem kolejnego.');
-    }
-    return { entry: publicEntry(row) };
+        return { result: { entry: publicEntry(row) }, changed };
+    });
 }
 export async function updateProgress(owner: string, taskId: string, id: string, input: ProgressInput) {
     const { scope } = await context(owner, taskId);
-    const row = await TaskProgressEntry.findOneAndUpdate({ ...scope, _id: id }, { $set: input }, { new: true, runValidators: true });
-    if (!row) throw new ProgressEntryNotFound('Ten wpis nie jest już dostępny. Odśwież historię.');
-    return { entry: publicEntry(row) };
+    return journalMutation(scope, 'edit', async session => {
+        const row = await TaskProgressEntry.findOneAndUpdate({ ...scope, _id: id }, { $set: input }, { new: true, runValidators: true, session });
+        if (!row) throw new ProgressEntryNotFound('Ten wpis nie jest już dostępny. Odśwież historię.');
+        return { result: { entry: publicEntry(row) }, changed: true };
+    });
 }
 export async function deleteProgress(owner: string, taskId: string, id: string) {
     const { scope } = await context(owner, taskId);
-    const row = await TaskProgressEntry.findOneAndDelete({ ...scope, _id: id });
-    if (!row) throw new ProgressEntryNotFound('Ten wpis nie jest już dostępny. Odśwież historię.');
-    return { id };
+    return journalMutation(scope, 'delete', async session => {
+        const row = await TaskProgressEntry.findOneAndDelete({ ...scope, _id: id }, { session });
+        if (!row) throw new ProgressEntryNotFound('Ten wpis nie jest już dostępny. Odśwież historię.');
+        return { result: { id }, changed: true };
+    });
 }

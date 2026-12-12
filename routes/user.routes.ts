@@ -7,7 +7,10 @@ import { defaultGoals, defaultPreferences, goalsSchema, preferencesSchema, prefe
 
 import { statisticsLayoutSchema, normalizeStatisticsLayout } from '../services/statistics-layout.js';
 
+import { aiSettingsRouter } from './ai-settings.routes.js';
+
 const router = Router();
+router.use('/openai', aiSettingsRouter);
 
 router.get("/habitica", authenticateToken, getHabiticaSettings);
 router.put("/habitica", authenticateToken, updateHabiticaSettings);

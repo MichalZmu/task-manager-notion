@@ -166,28 +166,48 @@ export async function habiticaCreateTodo(userId: string, input: HabiticaTodoInpu
     return { id: task.id };
 }
 
-// Progress and priorities accept completed To Dos. Pomodoro checks eligibility separately.
-export async function getOwnedHabiticaTodo(owner: string, taskId: string) {
+export type HabiticaContextReason = 'upstream-not-found' | 'upstream-forbidden' | 'wrong-owner' | 'wrong-type' | 'integration' | 'invalid-upstream';
+export class HabiticaContextError extends HabiticaRequestError {
+    constructor(message: string, status: number, public readonly reason: HabiticaContextReason,
+        public readonly upstreamStatus: number | null, public readonly habiticaUserId: string | null) { super(message, status); }
+}
+
+async function ownedTodo(owner: string, taskId: string) {
     let headers: Awaited<ReturnType<typeof getHabiticaHeaders>>;
     try { headers = await getHabiticaHeaders(owner); }
-    catch { throw new HabiticaRequestError('Sprawdź połączenie z Habitica w ustawieniach.', 502); }
+    catch { throw new HabiticaContextError('Sprawdź połączenie z Habitica w ustawieniach.', 502, 'integration', null, null); }
+    const habiticaUserId = headers['x-api-user'];
     let task: HabiticaTask;
-    try {
-        task = await habiticaRequest<HabiticaTask>(headers, `/tasks/${encodeURIComponent(taskId)}`);
-    } catch (error) {
+    try { task = await habiticaRequest<HabiticaTask>(headers, `/tasks/${encodeURIComponent(taskId)}`); }
+    catch (error) {
         if (error instanceof HabiticaRequestError && [403, 404].includes(error.status)) {
-            throw new HabiticaRequestError('To zadanie nie jest już dostępne w Habitica.', 404);
+            throw new HabiticaContextError('To zadanie nie jest już dostępne w Habitica.', 404,
+                error.status === 404 ? 'upstream-not-found' : 'upstream-forbidden', error.status, habiticaUserId);
         }
-        throw new HabiticaRequestError('Nie udało się sprawdzić zadania w Habitica. Spróbuj ponownie.',
-            error instanceof HabiticaRequestError && error.status === 429 ? 429 : 502);
+        throw new HabiticaContextError('Nie udało się sprawdzić zadania w Habitica. Spróbuj ponownie.',
+            error instanceof HabiticaRequestError && error.status === 429 ? 429 : 502, 'integration',
+            error instanceof HabiticaRequestError ? error.status : null, habiticaUserId);
     }
     if (!task || task.id !== taskId || typeof task.text !== 'string' || typeof task.completed !== 'boolean') {
-        throw new HabiticaRequestError('Habitica nie potwierdziła danych zadania. Spróbuj ponownie.', 502);
+        throw new HabiticaContextError('Habitica nie potwierdziła danych zadania. Spróbuj ponownie.', 502, 'invalid-upstream', null, habiticaUserId);
     }
-    if (task.type !== 'todo' || (task.userId && task.userId !== headers['x-api-user'])) {
-        throw new HabiticaRequestError('To zadanie nie jest własnym To Do w Habitice.', 404);
+    if (task.type !== 'todo') throw new HabiticaContextError('To zadanie nie jest własnym To Do w Habitice.', 404, 'wrong-type', null, habiticaUserId);
+    if (task.userId && task.userId !== habiticaUserId) throw new HabiticaContextError('To zadanie nie jest własnym To Do w Habitice.', 404, 'wrong-owner', null, habiticaUserId);
+    return { task, habiticaUserId };
+}
+
+// Keep the journal's existing shape and ignore notes, as before.
+export async function getOwnedHabiticaTodo(owner: string, taskId: string) {
+    const { task, habiticaUserId } = await ownedTodo(owner, taskId);
+    return { habiticaUserId, task: { id: task.id, name: task.text, completed: task.completed } };
+}
+
+export async function getOwnedHabiticaTodoContext(owner: string, taskId: string) {
+    const { task, habiticaUserId } = await ownedTodo(owner, taskId);
+    if (task.notes !== undefined && typeof task.notes !== 'string') {
+        throw new HabiticaContextError('Habitica nie potwierdziła opisu zadania.', 502, 'invalid-upstream', null, habiticaUserId);
     }
-    return { habiticaUserId: headers['x-api-user'], task: { id: task.id, name: task.text, completed: task.completed } };
+    return { habiticaUserId, task: { id: task.id, name: task.text, completed: task.completed, notes: task.notes ?? '' } };
 }
 
 export async function getFocusTask(userId: string, taskId: string, type: 'todo' | 'daily') {

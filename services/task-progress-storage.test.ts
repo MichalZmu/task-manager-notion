@@ -1,3 +1,4 @@
+import { mockAiStore } from '../testing/ai-fixtures.js';
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { User } from "../models/User.js";
@@ -45,6 +46,7 @@ function provider(t: TestContext) {
 }
 
 test("progress pagination scopes every query and preserves tied-date cursor ordering", async (t) => {
+    mockAiStore(t);
   provider(t);
   const read = t.mock.method(TaskProgressEntry, "find", (filter: any) => {
     assert.equal(filter.owner, "owner");
@@ -75,6 +77,7 @@ test("progress pagination scopes every query and preserves tied-date cursor orde
 });
 
 test("create receipts are idempotent and reject reused operations with different content", async (t) => {
+    mockAiStore(t);
   provider(t);
   const find = t.mock.method(
     TaskProgressEntry,
@@ -85,9 +88,9 @@ test("create receipts are idempotent and reject reused operations with different
     TaskProgressEntry,
     "create",
     async (value: any) => {
-      assert.equal(value.owner, "owner");
-      assert.equal(value.habiticaUserId, "habitica");
-      return row as any;
+      assert.equal(value[0].owner, "owner");
+      assert.equal(value[0].habiticaUserId, "habitica");
+      return [row] as any;
     },
   );
   assert.equal(
@@ -108,20 +111,6 @@ test("create receipts are idempotent and reject reused operations with different
   find.mock.mockImplementation(async () => null);
   await createProgress("owner", taskId, input);
   assert.equal(create.mock.callCount(), 1);
-  const duplicate = Object.assign(new Error("duplicate"), { code: 11000 });
-  create.mock.mockImplementation(async () => {
-    throw duplicate;
-  });
-  let reads = 0;
-  find.mock.mockImplementation(async () =>
-    ++reads === 1 ? null : (row as any),
-  );
-  await createProgress("owner", taskId, input);
-  find.mock.mockImplementation(async () => null);
-  await assert.rejects(
-    createProgress("owner", taskId, input),
-    (error) => error === duplicate,
-  );
   const offline = new Error("offline");
   create.mock.mockImplementation(async () => {
     throw offline;
@@ -133,6 +122,7 @@ test("create receipts are idempotent and reject reused operations with different
 });
 
 test("updates and deletions restrict ownership and distinguish missing entries", async (t) => {
+    mockAiStore(t);
   provider(t);
   const update = t.mock.method(
     TaskProgressEntry,

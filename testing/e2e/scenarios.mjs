@@ -129,6 +129,62 @@ export async function scenarios({ browser, url, artifacts }) {
     await browser('open', `${url}/${path}`);
     await browser('wait', heading);
   }
+  // Configure through the real API, then drive the changed UI. No production keys/data.
+  const setup = await browser('eval', `(async () => {
+    const stored = JSON.parse(localStorage.getItem('auth_token') || sessionStorage.getItem('auth_token'));
+    const call = async (method, path, body) => {
+      const r = await fetch('/api' + path, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + stored.token }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error('Fixture setup failed: ' + r.status);
+      return r.json();
+    };
+    await call('PUT', '/user/habitica', { habiticaUserId: '11111111-1111-4111-8111-111111111111', habiticaApiKey: '33333333-3333-4333-8333-333333333333' });
+    await call('POST', '/habitica/tasks/22222222-2222-4222-8222-222222222222/progress', { operationId: crypto.randomUUID(), workDate: '2026-12-11', description: 'Skończono pierwszy etap E2E.' });
+    return 'ready';
+  })()`);
+  assert.ok(setup.includes('ready'));
+  await browser('open', `${url}/settings`);
+  await browser('wait', '#openai-api-key');
+  await browser('fill', '#openai-api-key', 'isolated-e2e-credential');
+  await click('Zapisz klucz');
+  await hasText('Klucz OpenAI jest zapisany.');
+  assert.equal(await browser('eval', "document.querySelector('#openai-api-key').value"), '""');
+  await browser('scrollintoview', 'app-ai-settings');
+  await browser('screenshot', resolve(artifacts, 'ai-settings-desktop.png'));
+  const journalUrl = `${url}/habitica-tasks/22222222-2222-4222-8222-222222222222/progress`;
+  await browser('open', journalUrl);
+  await hasText('Projekt powrotu E2E');
+  await browser('wait', '--fn', "[...document.querySelectorAll('app-task-resumption button')].some(b=>b.textContent.trim()==='Pomóż mi wrócić' && !b.disabled)");
+  assert.ok(!(await browser('get', 'text', 'app-task-resumption')).includes('Wygenerowano'), 'Opening journal cannot generate a summary');
+  await click('Pomóż mi wrócić');
+  await hasText('Proponowany następny krok');
+  await browser('scrollintoview', 'app-task-resumption');
+  await browser('screenshot', resolve(artifacts, 'ai-summary-desktop.png'));
+  await browser('reload');
+  await hasText('Proponowany następny krok');
+  await click('Zobacz wpis');
+  await browser('wait', '[data-ai-source]');
+  await browser('wait', '--fn', "document.querySelector('[data-ai-source] .source-text')?.textContent.includes('Skończono pierwszy etap E2E.') === true");
+  assert.ok((await browser('get', 'text', '[data-ai-source]')).includes('Skończono pierwszy etap E2E.'));
+  await browser('scrollintoview', '[data-ai-source]');
+  await browser('screenshot', resolve(artifacts, 'ai-source-desktop.png'));
+  await click('Zamknij źródło');
+  await browser('set', 'viewport', '390', '844');
+  await browser('scrollintoview', 'app-task-resumption');
+  assert.equal(await browser('eval', 'document.documentElement.scrollWidth > innerWidth'), 'false', 'Summary fits mobile');
+  await browser('screenshot', resolve(artifacts, 'ai-summary-mobile.png'));
+  await click('Opis zadania');
+  await browser('wait', '[data-ai-source]');
+  await browser('wait', '--fn', "document.querySelector('[data-ai-source] .source-text')?.textContent.includes('Sprawdź wyniki próby.') === true");
+  assert.ok((await browser('get', 'text', '[data-ai-source]')).includes('Sprawdź wyniki próby.'));
+  await click('Zamknij źródło');
+  await click('Usuń podsumowanie');
+  await browser('wait', '.p-confirmpopup');
+  await browser('click', '.p-confirmpopup-accept-button');
+  await browser('wait', '--fn', "!document.querySelector('app-task-resumption')?.textContent.includes('Wygenerowano')");
+  await browser('reload');
+  await browser('wait', 'app-task-resumption');
+  assert.ok(!(await browser('get', 'text', 'app-task-resumption')).includes('Wygenerowano'));
+  await browser('set', 'viewport', '1280', '900');
   await browser('open', `${url}/my-tasks`);
   await hasText('Karta testowa E2E — szczegóły zapisane');
 
